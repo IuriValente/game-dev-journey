@@ -1,0 +1,20 @@
+# Segredos e configurações locais (nunca publicar)
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Builds e temporários (complementar quando a engine for escolhida)
+build/
+builds/
+dist/
+*.log
+*.tmp
