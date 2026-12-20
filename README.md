@@ -1,6 +1,6 @@
 # Meu Primeiro Jogo — do zero à produção
 
-> 🚧 **Em desenvolvimento.** A ideia do jogo e a engine ainda estão sendo definidas. Acompanhe pelo [diário de desenvolvimento](docs/diario.md).
+> 🚧 **Em desenvolvimento.** Jogo 3D de pousos de emergência em voxel art, feito na **Unity 6**. Acompanhe pelo [diário de desenvolvimento](docs/diario.md).
 
 Projeto pessoal de **Iuri Valente**, estudante de Ciência da Computação (UNAMA, Belém-PA), para criar um jogo do início ao fim, **documentando cada etapa** e aplicando **testes de produção** desde o primeiro protótipo. É meu primeiro jogo, e o foco é mostrar o processo completo: requisitos, escolha da engine, desenvolvimento e QA.
 
@@ -16,8 +16,12 @@ Trabalho com uma equipe de agentes de IA ([Claude Code](https://claude.com/claud
 | `frontend` | Tudo que o jogador vê, ouve e controla: telas, HUD, menus, animações, áudio e controles |
 | `backend` | Regras do jogo, salvamento e, se houver, servidor online com segurança |
 | `qa-testes` | Testes automatizados, testes da build de produção, desempenho (FPS, memória, carregamento) e bug reports |
+| `voxel-art` | **Arte:** modelos em voxel (aviões, prédios, cenário), guia de estilo e partes para a destruição |
+| `referencias-avioes` | **Arte:** pesquisa aviões reais e cria fichas de aviões originais, com nomes próprios e diferenças visuais, para evitar problemas de marca e copyright |
+| `iluminacao` | **Arte:** luz, céu, clima, pós-processamento, fogo e fumaça, e níveis de qualidade gráfica |
+| `interiores-cabine` | **Arte:** cabine em primeira pessoa, com painel, instrumentos legíveis, alertas e cabine danificada |
 
-Fluxo: **requisitos define → front/back constroem → QA valida → eu jogo e aprovo.**
+Fluxo: **requisitos define → arte cria aviões e cenários originais → front/back constroem → QA valida → eu jogo e aprovo.**
 
 ## Modelo de desenvolvimento
 

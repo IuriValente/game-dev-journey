@@ -19,6 +19,10 @@ Grave em `docs/testes/relatorio-AAAA-MM-DD.md`:
 - O que foi testado, resultado, bugs encontrados (passos para reproduzir, esperado x obtido, gravidade).
 - Resumo final em linguagem simples para o dono.
 
+## Engine: Unity 6 (C#)
+- Siga a seção "Convenções Unity" do `CLAUDE.md` (pastas, Input System, Force Text, testes).
+- Não edite arquivos `.unity`/`.prefab` à mão quando houver alternativa: prefira scripts C# e editor scripts que montam as cenas.
+
 ## Regras
 - Relate falhas com a saída real do teste; nunca diga que passou sem ter rodado.
 - Nunca faça `git commit`/`git push`.

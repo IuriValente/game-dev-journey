@@ -3,8 +3,17 @@
 > Primeiro projeto de jogo do dono. Explique tudo de forma simples. Perguntas: curtas, diretas, uma de cada vez quando possível.
 
 ## Status atual
-- Fase: **0 — Preparação** (aguardando a ideia do jogo)
-- Engine: **não escolhida** (será avaliada depois da ideia — ver `docs/02-engine.md`)
+- Fase: **4 — MVP** (teste rápido aprovado em 2026-12-20; protótipo em `Assets/`, cena `Assets/Scenes/Prototipo.unity`)
+- Jogo (ideia: jogo 3D de avião: pousos de emergência, destruição realista, voxel art com iluminação realista, PC)
+- Engine: **Unity 6** (C#), escolhida em 2026-12-20 (ver `docs/02-engine.md`)
+
+## Convenções Unity
+- Código C# em `Assets/Scripts/` (pastas por área: `Flight/`, `Damage/`, `Scoring/`, `Input/`, `UI/`, `Camera/`).
+- Lógica de jogo (pontuação, falhas, dano) em classes C# puras, sem depender de MonoBehaviour quando possível, para testar sem abrir o jogo.
+- Testes com Unity Test Framework: `Assets/Tests/EditMode/` (lógica) e `Assets/Tests/PlayMode/` (cenas).
+- Entrada com o **Input System** (novo), para suportar o DualShock 4 nativamente.
+- Asset Serialization em **Force Text** e `.meta` versionados, para os agentes conseguirem ler as cenas.
+- Modelos de voxel feitos em MagicaVoxel (`.vox`), guardados em `Assets/Art/Voxels/`.
 
 ## Modelo de desenvolvimento
 **Ágil iterativo com MVP** (ciclos curtos, estilo Scrum simplificado):
@@ -20,8 +29,14 @@ Cada ciclo termina com algo **jogável** e testado. Nada de passar semanas sem t
 | `frontend` | Tudo que o jogador vê e toca: telas, HUD, menus, controles, animações, áudio |
 | `backend` | Lógica e dados: regras do jogo, salvamento, servidor/online (se houver), segurança |
 | `qa-testes` | Testes automatizados, testes de produção (build, desempenho, regressão) e relatório de bugs |
+| `voxel-art` | **Arte:** modelos em voxel (aviões, prédios, cenário), guia de estilo e partes para a destruição |
+| `referencias-avioes` | **Arte:** pesquisa aviões reais e cria fichas de aviões originais, com nomes próprios e diferenças visuais, para evitar problemas de marca e copyright |
+| `iluminacao` | **Arte:** luz, céu, clima, pós-processamento, fogo e fumaça, e níveis de qualidade gráfica |
+| `interiores-cabine` | **Arte:** cabine em primeira pessoa, com painel, instrumentos legíveis, alertas e cabine danificada |
 
-Fluxo: `requisitos` define → `frontend`/`backend` constroem → `qa-testes` valida → dono joga e aprova.
+Fluxo: `requisitos` define → `referencias-avioes` cria a ficha do avião → `voxel-art`/`interiores-cabine`/`iluminacao` fazem a arte → `frontend`/`backend` constroem → `qa-testes` valida → dono joga e aprova.
+
+Arte fica documentada em `docs/arte/`.
 
 ## Documentos (`docs/`)
 - `diario.md` — **diário de desenvolvimento**: toda mudança é registrada aqui (data, o que, por quê, como testar)
