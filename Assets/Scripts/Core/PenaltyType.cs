@@ -8,6 +8,7 @@ namespace Aviao.Scoring
         VeryHardLanding,
         LittleRunwayLeft,
         RunwayOverrun,
-        LeftRunwaySide
+        LeftRunwaySide,
+        OffRunway
     }
 }

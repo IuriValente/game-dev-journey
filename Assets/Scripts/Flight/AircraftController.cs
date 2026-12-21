@@ -1,56 +1,90 @@
 using System;
 using UnityEngine;
+using Aviao.Data;
 using Aviao.Input;
 
 namespace Aviao.Flight
 {
     /// <summary>
-    /// Fisica do aviao leve (~1.100 kg): sustentacao, arrasto, empuxo, estabilidade e comandos.
+    /// Fisica do aviao: sustentacao, arrasto, empuxo, comandos, vento, efeito solo e atrito das rodas.
+    /// Os numeros vem da ficha do aviao escolhido (AircraftCatalog, aplicada pelo PlaneSelector);
+    /// sem ficha, valem os padroes de AircraftSpecs (Guarani G-180).
+    /// As forcas usam a velocidade em relacao ao AR (velocidade do chao menos o vento).
     /// Convencao dos comandos: Pitch +1 = nariz sobe; Roll +1 = asa direita desce; Yaw +1 = leme a direita.
+    /// Numeros ajustaveis: AircraftSpecs (aviao e comandos) e WindSettings (vento, no Inspector deste componente).
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class AircraftController : MonoBehaviour
     {
-        [Header("Massa e geometria")]
-        [SerializeField] float massKg = AeroMath.MassKg;
-        [SerializeField] Vector3 centerOfMass = Vector3.zero;
-        [SerializeField] Vector3 inertia = new Vector3(1800f, 2600f, 1500f); // x=arfagem, y=guinada, z=rolagem
-        [SerializeField] float wingCenterOffset = 2.7f;
-        [SerializeField] float sideForceArea = 3f;
+        [Tooltip("Arquivo de dados do aviao (Assets/Data/Aviao). Vazio = valores padrao do protótipo.")]
+        [SerializeField] AircraftDefinition definition;
 
-        [Header("Comandos (graus/s no maximo)")]
-        [SerializeField] float maxPitchRate = 40f;
-        [SerializeField] float maxRollRate = 90f;
-        [SerializeField] float maxYawRate = 25f;
-        [SerializeField] float rateResponse = 3.5f;
-        [SerializeField] float throttleRate = 0.5f;
+        [Header("Vento")]
+        [Tooltip("Vento medio + turbulencia (modelo Dryden). Mesma semente = mesmas rajadas.")]
+        [SerializeField] WindSettings wind = new WindSettings();
+        [Tooltip("Nome do objeto da cena cujos filhos sao os predios (turbulencia extra perto deles).")]
+        [SerializeField] string buildingsRootName = "Predios";
 
-        [Header("Estabilidade")]
-        [SerializeField] float pitchStability = 2f;
-        [SerializeField] float yawStability = 2.5f;
-        [SerializeField] float autoLevel = 0.6f;
-
-        [Header("Solo")]
-        [SerializeField] float lateralGrip = 4f;
-        [SerializeField] float maxLateralAccel = 10f;
-        [SerializeField] float rollingResistance = 0.5f;
-        [SerializeField] float brakeDecel = 5f;
+        AircraftSpecs _s;
 
         Rigidbody _rb;
         FlightInput _input;
+        WindModel _wind;
+        Vector3 _windNow;
+        float _airspeedMs;
         float _leftWing = 1f, _rightWing = 1f, _tail = 1f, _engine = 1f;
         float _groundTimer, _wheelTimer, _airborneTime;
         Vector3 _lastVelocity;
         bool _physicsSetup;
 
+        string _displayName;
+        float _inducedScale = 1f;
+        static readonly RaycastHit[] GroundHits = new RaycastHit[8];
+
+        /// <summary>Dados do aviao em uso (velocidades de referencia, nome etc.).</summary>
+        public AircraftSpecs Specs { get { if (_s == null) ApplyDefinition(definition); return _s; } }
+        /// <summary>Nome do aviao para HUD/briefing.</summary>
+        public string DisplayName
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(_displayName)) return _displayName;
+                return definition != null ? definition.displayName : "Monomotor Leve";
+            }
+        }
+        /// <summary>Multiplicador do arrasto induzido agora (1 = longe do chao; menor = efeito solo).</summary>
+        public float GroundEffectInducedScale { get { return _inducedScale; } }
+
         public float Throttle { get; private set; }
         public bool EngineFailed { get; private set; }
         public bool GearDown { get; private set; } = true;
         public bool IsGrounded { get { return _groundTimer > 0f; } }
-        public float AirspeedKmh { get { return _rb != null ? AeroMath.MsToKmh(_rb.linearVelocity.magnitude) : 0f; } }
+        /// <summary>Velocidade em relacao ao AR (o que o velocimetro mostra), ja descontado o vento.</summary>
+        public float AirspeedKmh { get { return AeroMath.MsToKmh(_airspeedMs); } }
+        /// <summary>Velocidade em relacao ao chao (km/h).</summary>
+        public float GroundSpeedKmh { get { return _rb != null ? AeroMath.MsToKmh(_rb.linearVelocity.magnitude) : 0f; } }
+        /// <summary>Vento no aviao agora (m/s, mundo, para onde sopra), com rajadas.</summary>
+        public Vector3 WindVector { get { return _windNow; } }
+        /// <summary>Ajustes do vento em uso (para o HUD).</summary>
+        public WindSettings WindSettings { get { return wind; } }
+        /// <summary>Freio aereo comandado (botao F / L1 alterna).</summary>
+        public bool AirbrakeDeployed { get; private set; }
+        /// <summary>Posicao real do freio aereo: 0 = fechado, 1 = todo aberto (abre/fecha em airbrakeDeployTime).</summary>
+        public float AirbrakePosition { get; private set; }
         public float AltitudeM { get { return transform.position.y; } }
         public float VerticalSpeedMs { get { return _rb != null ? _rb.linearVelocity.y : 0f; } }
         public bool IsStalled { get; private set; }
+        /// <summary>Aviso de estol (buzina e luz): perto do angulo de estol, ANTES de estolar. So no ar.</summary>
+        public bool StallWarning { get; private set; }
+        /// <summary>0 = sem parafuso; 1 = parafuso desenvolvido.</summary>
+        public float SpinFraction { get; private set; }
+        /// <summary>Em parafuso (para o aviso "PARAFUSO" do HUD).</summary>
+        public bool IsSpinning { get { return SpinFraction > HandlingModel.SpinWarningFraction && !IsGrounded; } }
+        /// <summary>O que o painel mostra: no ar, a velocidade do ar; no chao, a do chao (parado = 0, mesmo com vento).</summary>
+        public float DisplaySpeedKmh { get { return IsGrounded ? GroundSpeedKmh : AirspeedKmh; } }
+        /// <summary>Fator de carga atual (g): sustentacao / peso. 1 = voo reto.</summary>
+        public float LoadFactor { get; private set; } = 1f;
+        float _overUltimate;
         public float LastTouchdownSinkRate { get; private set; }
 
         /// <summary>Disparado no primeiro contato com o chao depois de voar; parametro = velocidade de descida (m/s).</summary>
@@ -60,33 +94,94 @@ namespace Aviao.Flight
         {
             _rb = GetComponent<Rigidbody>();
             _input = GetComponent<FlightInput>();
-            _rb.mass = massKg;
+            if (_s == null) ApplyDefinition(definition);
+        }
+
+        /// <summary>
+        /// Aplica os dados de um aviao (massa, inercia, curvas). null = valores padrao.
+        /// Pode ser chamado antes ou depois do Awake (ex.: pelo MissionManager).
+        /// </summary>
+        public void ApplyDefinition(AircraftDefinition def)
+        {
+            if (def != null) { definition = def; _displayName = null; }
+            _s = def != null ? def.specs : (definition != null ? definition.specs : null);
+            if (_s == null) _s = new AircraftSpecs();
+            ApplyToBody();
+        }
+
+        /// <summary>
+        /// Aplica uma ficha de voo pronta (ex.: AircraftCatalog, escolhida no menu de avioes).
+        /// Chamar depois de montar as pecas do aviao: a inercia e fixada aqui e nao muda com os colliders.
+        /// </summary>
+        public void ApplySpecs(AircraftSpecs specs, string displayName)
+        {
+            _s = specs ?? new AircraftSpecs();
+            _displayName = displayName;
+            _wind = null; // o filtro de rajadas depende da envergadura: recria com a ficha nova
+            ApplyToBody();
+            if (!_s.retractableGear) GearDown = true;
+        }
+
+        void ApplyToBody()
+        {
+            _s.Sanitize(); // evita NaN na fisica se algum numero foi zerado no Inspector
+            if (_rb == null) _rb = GetComponent<Rigidbody>();
+            _rb.mass = _s.massKg;
             _rb.linearDamping = 0f;
             _rb.angularDamping = 0f;
             _rb.useGravity = true;
             _rb.interpolation = RigidbodyInterpolation.Interpolate;
             _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             _rb.sleepThreshold = 0f;
-            _rb.centerOfMass = centerOfMass;
-            _rb.inertiaTensor = inertia;
+            _rb.centerOfMass = _s.centerOfMass;
+            _rb.inertiaTensor = _s.inertia;
             _rb.inertiaTensorRotation = Quaternion.identity;
         }
 
         void OnEnable()
         {
             if (_input == null) _input = GetComponent<FlightInput>();
-            if (_input != null) _input.GearToggled += ToggleGear;
+            if (_input != null)
+            {
+                _input.GearToggled += ToggleGear;
+                _input.AirbrakeToggled += ToggleAirbrake;
+            }
         }
 
         void OnDisable()
         {
-            if (_input != null) _input.GearToggled -= ToggleGear;
+            if (_input != null)
+            {
+                _input.GearToggled -= ToggleGear;
+                _input.AirbrakeToggled -= ToggleAirbrake;
+            }
         }
 
         void Start()
         {
             SetupPhysicsMaterials();
             ApplyGearVisual();
+            EnsureWind();
+        }
+
+        void EnsureWind()
+        {
+            if (_wind != null) return;
+            if (wind == null) wind = new WindSettings();
+            _wind = new WindModel(wind, Specs.WingSpanM);
+            // Predios: so as caixas (Bounds) entram no modelo puro, uma vez.
+            var root = string.IsNullOrEmpty(buildingsRootName) ? null : GameObject.Find(buildingsRootName);
+            if (root != null)
+                foreach (var c in root.GetComponentsInChildren<Collider>())
+                    _wind.AddObstacle(c.bounds);
+        }
+
+        /// <summary>Recomeca o vento do zero (mesmas rajadas de antes, mesma semente).</summary>
+        public void ResetWind()
+        {
+            EnsureWind();
+            _wind.Reset();
+            _windNow = _wind.Step(0f, transform.position, 0f);
         }
 
         void SetupPhysicsMaterials()
@@ -129,7 +224,14 @@ namespace Aviao.Flight
             Throttle = Mathf.Clamp01(throttle);
             EngineFailed = false;
             GearDown = true;
+            AirbrakeDeployed = false;
+            AirbrakePosition = 0f;
             _groundTimer = 0f; _wheelTimer = 0f; _airborneTime = 0f;
+            _lastVelocity = _rb.linearVelocity;
+            ResetWind();
+            // A velocidade inicial da missao e velocidade do AR (como o piloto leria no velocimetro).
+            _rb.linearVelocity = _rb.linearVelocity + _windNow;
+            _airspeedMs = (_rb.linearVelocity - _windNow).magnitude;
             _lastVelocity = _rb.linearVelocity;
             ApplyGearVisual();
         }
@@ -146,20 +248,46 @@ namespace Aviao.Flight
             }
         }
 
+        /// <summary>Abre/fecha o freio aereo (alternar, como a alavanca de um aviao real: fica onde foi posta).</summary>
+        public void ToggleAirbrake()
+        {
+            AirbrakeDeployed = !AirbrakeDeployed;
+        }
+
+        /// <summary>Trem recolhivel neste aviao? (Guarani e asa alta: trem fixo, como os reais.)</summary>
+        public bool HasRetractableGear { get { return Specs.retractableGear; } }
+
         public void ToggleGear()
         {
+            if (!Specs.retractableGear) return; // trem fixo: a alavanca nao existe no aviao real
             if (GearDown && IsGrounded) return; // nao recolhe no chao
             GearDown = !GearDown;
             ApplyGearVisual();
         }
+
+        // Passar do limite de G machuca a estrutura; passar muito arranca uma asa (GLoadRules).
+        void CheckStructure(float load, float dt)
+        {
+            if (_specsDamage == null) _specsDamage = GetComponent<Aviao.Damage.DamageSystem>();
+            if (_specsDamage == null || _specsDamage.IsDestroyed) return;
+            float pos = _s.gLimitPositive, neg = _s.gLimitNegative;
+            float rate = GLoadRules.DamagePerSecond(load, pos, neg);
+            if (rate > 0f) _specsDamage.ApplyStress(rate * dt);
+            _overUltimate = GLoadRules.BeyondUltimate(load, pos, neg) ? _overUltimate + dt : 0f;
+            if (_overUltimate >= GLoadRules.BreakTime)
+            {
+                _overUltimate = 0f;
+                if (_leftWing > 0f && _rightWing > 0f) _specsDamage.DetachPart(UnityEngine.Random.value < 0.5f ? "WingLeft" : "WingRight");
+            }
+        }
+        Aviao.Damage.DamageSystem _specsDamage;
 
         // ---------- Simulacao ----------
 
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
-            Vector3 v = _rb.linearVelocity;
-            float speed = v.magnitude;
+            Vector3 v = _rb.linearVelocity; // velocidade em relacao ao CHAO (rodas, toque, descida)
             _lastVelocity = v;
 
             _groundTimer = Mathf.Max(0f, _groundTimer - dt);
@@ -176,68 +304,82 @@ namespace Aviao.Flight
                 thrDelta = Mathf.Clamp(_input.ThrottleDelta, -1f, 1f);
                 brake = _input.BrakeHeld;
             }
-            if (!EngineFailed) Throttle = Mathf.Clamp01(Throttle + thrDelta * throttleRate * dt);
+            if (!EngineFailed) Throttle = Mathf.Clamp01(Throttle + thrDelta * _s.throttleRate * dt);
+
+            // Freio aereo: abre/fecha aos poucos (sem degrau de forca).
+            float abTarget = AirbrakeDeployed ? 1f : 0f;
+            AirbrakePosition = Mathf.MoveTowards(AirbrakePosition, abTarget, dt / _s.airbrakeDeployTime);
+
+            // Vento: tudo o que e aerodinamico usa a velocidade em relacao ao AR.
+            EnsureWind();
+            _windNow = _wind.Step(dt, _rb.worldCenterOfMass, _airspeedMs);
+            Vector3 vAir = v - _windNow;
+            float air = vAir.magnitude;
+            _airspeedMs = air;
 
             bool wheels = _wheelTimer > 0f;
-            Vector3 vLocal = transform.InverseTransformDirection(v);
-            float alphaDeg = speed > 1f ? Mathf.Atan2(-vLocal.y, vLocal.z) * Mathf.Rad2Deg : 0f;
-            float betaRad = speed > 1f ? Mathf.Atan2(vLocal.x, vLocal.z) : 0f;
-            IsStalled = speed < AeroMath.StallSpeedMs || Mathf.Abs(alphaDeg) > AeroMath.StallAngleDeg;
+            Vector3 vLocal = transform.InverseTransformDirection(vAir);
+            float alphaDeg = air > HandlingModel.MinAeroSpeedMs ? Mathf.Atan2(-vLocal.y, vLocal.z) * Mathf.Rad2Deg : 0f;
+            float betaRad = air > HandlingModel.MinAeroSpeedMs ? Mathf.Atan2(vLocal.x, vLocal.z) : 0f;
+            // Calculado a cada passo (1 raiz quadrada): ajustes ao vivo no Inspector valem na hora.
+            float liftFactor = Mathf.Lerp(1f, _s.airbrakeLiftFactor, AirbrakePosition);
+            float stallSpeed = _s.StallSpeedMs / Mathf.Sqrt(Mathf.Max(liftFactor, 0.1f));
+            IsStalled = air < stallSpeed || Mathf.Abs(alphaDeg) > _s.stallAngleDeg;
+            bool flying = !IsGrounded && air > HandlingModel.MinAeroSpeedMs;
+            StallWarning = flying && (IsStalled || HandlingModel.StallWarning(alphaDeg, _s));
 
             // Forcas aerodinamicas
-            if (speed > 0.5f)
+            bool windmilling = EngineFailed || _engine <= 0f;
+            float liftN = 0f;
+            _inducedScale = GroundEffectScale();
+            float load = 0f;
+            if (air > 0.5f)
             {
-                Vector3 vDir = v / speed;
-                float q = AeroMath.DynamicPressure(speed);
-                float cl = AeroMath.LiftCoefficient(alphaDeg);
-                float cd0 = AeroMath.ParasiteDrag
-                    + (GearDown ? AeroMath.GearDragIncrement : 0f)
-                    + (EngineFailed || _engine <= 0f ? AeroMath.WindmillDragIncrement : 0f);
-                float cd = AeroMath.DragCoefficient(alphaDeg, cd0);
+                Vector3 vDir = vAir / air;
+                float q = AeroMath.DynamicPressure(air);
+                float cl, cd;
+                AeroMath.Coefficients(_s, alphaDeg, GearDown, windmilling, AirbrakePosition, out cl, out cd, _inducedScale);
 
                 Vector3 liftDir = Vector3.Cross(vDir, transform.right);
                 if (liftDir.sqrMagnitude > 1e-4f)
                 {
                     liftDir.Normalize();
-                    float half = AeroMath.WingAreaM2 * 0.5f;
+                    float half = _s.wingAreaM2 * 0.5f;
                     Vector3 com = _rb.worldCenterOfMass;
-                    _rb.AddForceAtPosition(liftDir * (q * half * _leftWing * cl), com - transform.right * wingCenterOffset);
-                    _rb.AddForceAtPosition(liftDir * (q * half * _rightWing * cl), com + transform.right * wingCenterOffset);
+                    _rb.AddForceAtPosition(liftDir * (q * half * _leftWing * cl), com - transform.right * _s.wingCenterOffset);
+                    _rb.AddForceAtPosition(liftDir * (q * half * _rightWing * cl), com + transform.right * _s.wingCenterOffset);
+                    load = q * half * (_leftWing + _rightWing) * cl / (_rb.mass * 9.81f);
+                    // Parte da sustentacao que alivia as rodas (para o atrito e o freio).
+                    liftN = q * half * (_leftWing + _rightWing) * cl * Mathf.Max(0f, liftDir.y);
                 }
-                _rb.AddForce(-vDir * (q * AeroMath.WingAreaM2 * cd));
+                _rb.AddForce(-vDir * (q * _s.wingAreaM2 * cd));
                 // Deriva: forca lateral contra o derrapar
-                _rb.AddForce(-transform.right * (q * sideForceArea * betaRad * 3f * _tail));
+                _rb.AddForce(-transform.right * (q * _s.sideForceArea * betaRad * 3f * _tail));
             }
 
-            // Empuxo
+            LoadFactor = load;
+            CheckStructure(load, dt);
+
+            // Empuxo (helice de passo fixo: cai com a velocidade do ar)
             if (!EngineFailed && _engine > 0f)
-                _rb.AddForce(transform.forward * AeroMath.ThrustN(Throttle, speed));
+                _rb.AddForce(transform.forward * AeroMath.PropThrustN(Throttle, air, _s));
 
-            // Torques (aceleracao angular, em eixos locais)
-            Vector3 w = transform.InverseTransformDirection(_rb.angularVelocity);
-            float auth = AeroMath.ControlAuthority(speed);
-            float stab = Mathf.Clamp01((speed / AeroMath.ReferenceSpeedMs) * (speed / AeroMath.ReferenceSpeedMs)) * _tail;
-            float tailAuth = Mathf.Lerp(0.25f, 1f, _tail);
-            float yawAuth = wheels ? Mathf.Max(auth, Mathf.Clamp01(speed / 5f)) : auth;
-
-            Vector3 target = new Vector3(
-                -pitchIn * maxPitchRate * Mathf.Deg2Rad * auth * tailAuth,
-                yawIn * maxYawRate * Mathf.Deg2Rad * yawAuth * tailAuth,
-                -rollIn * maxRollRate * Mathf.Deg2Rad * auth);
-            Vector3 accel = (target - w) * rateResponse;
-
-            if (speed > 1f)
+            // Torques (aceleracao angular, em eixos locais): modelo puro em Core/HandlingModel.cs
+            var st = new HandlingState
             {
-                if (!wheels)
-                {
-                    float err = Mathf.Clamp((alphaDeg - AeroMath.TrimAngleDeg) * Mathf.Deg2Rad, -0.6f, 0.6f);
-                    accel.x += err * pitchStability * stab;
-                }
-                accel.y += Mathf.Clamp(betaRad, -0.6f, 0.6f) * yawStability * stab;
-            }
-            if (!IsGrounded)
-                accel.z += -transform.right.y * autoLevel * (1f - Mathf.Abs(rollIn));
-            _rb.AddRelativeTorque(accel, ForceMode.Acceleration);
+                airspeedMs = air,
+                alphaDeg = alphaDeg,
+                betaRad = betaRad,
+                angularVelocityLocal = transform.InverseTransformDirection(_rb.angularVelocity),
+                pitchIn = pitchIn, rollIn = rollIn, yawIn = yawIn,
+                onWheels = wheels,
+                grounded = IsGrounded,
+                tail = _tail,
+                gustRollRate = _wind.RollGustRate,
+                rightWingUp = transform.right.y,
+            };
+            _rb.AddRelativeTorque(HandlingModel.AngularAcceleration(st, _s), ForceMode.Acceleration);
+            SpinFraction = flying && !wheels ? HandlingModel.SpinFraction(alphaDeg, st.angularVelocityLocal, _s) : 0f;
 
             // Solo: atrito lateral das rodas, resistencia de rolagem e freio
             if (wheels)
@@ -249,8 +391,10 @@ namespace Aviao.Flight
                     Vector3 right = Vector3.Cross(Vector3.up, fwd);
                     float lat = Vector3.Dot(v, right);
                     float longi = Vector3.Dot(v, fwd);
-                    float latAcc = Mathf.Clamp(-lat * lateralGrip, -maxLateralAccel, maxLateralAccel);
-                    float decel = rollingResistance + (brake ? brakeDecel : 0f);
+                    float latAcc = Mathf.Clamp(-lat * _s.lateralGrip, -_s.maxLateralAccel, _s.maxLateralAccel);
+                    // Atrito proporcional ao peso que esta nas rodas (peso - sustentacao), como no aviao real.
+                    float mu = _s.rollingFrictionCoefficient + (brake ? _s.brakeFrictionCoefficient : 0f);
+                    float decel = AeroMath.WheelFrictionDecel(mu, liftN, _rb.mass);
                     decel = Mathf.Min(decel, Mathf.Abs(longi) / Mathf.Max(dt, 1e-4f));
                     float longAcc = -Mathf.Sign(longi) * decel;
                     _rb.AddForce(right * latAcc + fwd * longAcc, ForceMode.Acceleration);
@@ -288,6 +432,28 @@ namespace Aviao.Flight
         }
 
         // ---------- Utilidades ----------
+
+        /// <summary>
+        /// Efeito solo: mede a altura do chao (ou telhado) logo abaixo com um raio e aplica a formula de
+        /// McCormick. Ignora pecas com Rigidbody (o proprio aviao e os destrocos). Longe do chao = 1.
+        /// </summary>
+        float GroundEffectScale()
+        {
+            if (_s.groundEffectStrength <= 0f) return 1f;
+            float span = _s.WingSpanM;
+            float maxDist = span * _s.groundEffectHeightSpans + Mathf.Max(0f, -_s.wingHeightAboveCgM);
+            int n = Physics.RaycastNonAlloc(_rb.worldCenterOfMass, Vector3.down, GroundHits, maxDist,
+                                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                Collider c = GroundHits[i].collider;
+                if (c == null || c.attachedRigidbody != null) continue;
+                if (GroundHits[i].distance < best) best = GroundHits[i].distance;
+            }
+            if (best == float.MaxValue) return 1f;
+            return AeroMath.GroundEffectInducedScale(best + _s.wingHeightAboveCgM, span, _s.groundEffectStrength);
+        }
 
         string PartNameOf(Transform t)
         {

@@ -98,3 +98,72 @@ O que tiramos delas:
 - **Destruição do cenário**: o avião abre buracos em prédios e no chão.
 
 Importante: é só **inspiração de estilo**. O jogo é original: nome, aviões, companhias, cenários e arte próprios, sem copiar nada desses jogos.
+
+---
+
+## Definição consolidada do MVP (2026-12-20)
+> Acrescentada a pedido do dono. **Onde esta seção divergir do texto acima, vale esta** (o texto acima fica como registro da ideia original e da visão de futuro).
+
+- **Codinome:** Mayday Voxel
+- **Gênero:** Simulação leve / estratégia de decisão em 3D (voxel art)
+- **Engine:** Unity 6
+- **Plataforma inicial:** PC (Windows, 1920x1080)
+- **Aeronave:** Guarani G-180 (original, ver `arte/avioes/aviao-01.md`), sem marcas reais
+
+### Conceito e pilares
+Uma emergência curta, em que o jogador precisa decidir rápido e voar bem.
+1. **Decisão sob pressão**
+2. **Física legível** (dá para entender por que deu certo ou errado)
+3. **Ciclo curto e repetível** (2 a 4 minutos, reinício rápido)
+
+### Loop principal
+Briefing relâmpago (5 s) → falha disparada → gerenciar e escolher (pista principal no limite **ou** área alternativa) → toque e frenagem (*flare*) → avaliação por telemetria → reinício imediato.
+
+### Diretriz de realismo
+Simulação técnica acessível por teclado, sem "avião de papel". Os números são calibrados pelo agente `fisica-voo`.
+- A razão de planeio (L/D) cai bastante fora da melhor velocidade de planeio (**Vbg**).
+- Curvas custam energia e aumentam a velocidade de estol (**Vs**) pelo fator de carga n = 1/cos(phi).
+- **Estol real:** pré-estol (alerta e vibração leve), perda abrupta de sustentação, queda de nariz (e tendência de queda de asa em assimetria). Só se recupera empurrando o nariz para baixo, sacrificando altitude.
+- **Efeito solo** curto (altura proporcional à envergadura) e **flare** preciso: cedo demais, flutua e estola; tarde demais, quebra o trem de pouso.
+- **Flaps em 3 posições** (recolhido, parcial, total), com troca real entre sustentação, velocidade de toque e arrasto.
+- **HUD limpo, sem guia ou mira de impacto:** velocímetro com faixas de Vs e Vbg, altímetro, variômetro, indicador de flaps e alerta de pré-estol.
+
+### Recorte do MVP (Fase 4)
+- **1 pane:** perda total de motor (corte seco de empuxo em cruzeiro baixo). O arrasto da hélice girando livre (*windmilling*) ou parada será calibrado por `fisica-voo`.
+- **1 aeronave:** Guarani G-180.
+- **1 cenário:** corredor aberto, altitude inicial sem margem confortável, pista principal no limite do alcance, clareira lateral alternativa e obstáculos simples nas cabeceiras.
+- **Câmera:** externa, em 3ª pessoa.
+- **Controles (teclado):**
+
+| Tecla | Ação |
+|---|---|
+| W/S ou setas cima/baixo | Arfagem (nariz) |
+| A/D ou setas esquerda/direita | Rolagem (asas) |
+| F / V | Avançar / recolher flaps (3 estágios) |
+| Espaço | Freio após o toque |
+| R | Reiniciar (em menos de 2 s) |
+| Esc | Pausar |
+
+- **3 desfechos rígidos e determinísticos:** Pouso Seguro, Pouso Brusco (Danificado) e Falha (Impacto).
+- A pontuação (10.000 pontos e estrelas) continua: o desfecho decide o resultado e a nota detalha.
+- O que o protótipo já tem (controle PS4, cabine, destruição) **continua no código**, mas não é exigido para o MVP sair.
+
+### MVP (Fase 4) x Fase 5+
+| Tema | MVP (Fase 4) | Fase 5+ |
+|---|---|---|
+| Aeronaves | 1 (Guarani) | Várias |
+| Panes | Perda total de motor | Fogo e outras panes |
+| Clima e navegação | Ar calmo | Vento, turbulência, glissada |
+| Câmera | Externa, 3ª pessoa | Cabine em 1ª pessoa |
+| Destruição | Desfecho calculado | Destruição visual em voxel |
+| Áudio | Só o essencial (alerta de pré-estol) | Catálogo completo de sons CC0 |
+| Dados | Sem replay | Save e replay |
+| Testes | EditMode | PlayMode e perfis comparativos |
+
+### Critérios de saída do MVP
+- [ ] Loop completo, com reinício em menos de 2 s.
+- [ ] Os 3 desfechos saem de forma consistente.
+- [ ] Sente-se claramente a perda de energia fora da Vbg e em curvas fechadas.
+- [ ] Física e avaliação do toque em **C# puro** (fora de MonoBehaviour), com testes EditMode ("manual x jogo").
+- [ ] Build Windows estável a 60 FPS em 1920x1080 no Dell G15 (i5-13450HX, RTX 3050 6 GB, 16 GB de RAM).
+- [ ] Pelo menos 1 bug real ou calibração documentada no `diario.md`.

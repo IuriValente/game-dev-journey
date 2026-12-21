@@ -53,6 +53,8 @@ namespace Aviao.Editor
             var hud = new GameObject("HUD");
             hud.AddComponent<Hud>();
 
+            VisualUpgrade.ApplyToOpenScene(); // visual de fim de tarde e menu de aviao
+
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
@@ -253,7 +255,7 @@ namespace Aviao.Editor
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
-            PlaneModelFactory.Build(root.transform);
+            GuaraniModelFactory.Build(root.transform); // Guarani G-180 (voxel 0,08 m). O modelo antigo: PlaneModelFactory.Build
 
             root.AddComponent<FlightInput>();
             root.AddComponent<AircraftController>();

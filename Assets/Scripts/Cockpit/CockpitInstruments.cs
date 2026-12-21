@@ -7,7 +7,7 @@ namespace Aviao.Cockpit
     /// <summary>
     /// Instrumentos da cabine. Cria os relogios (planos "unlit", legiveis a 1920x1080) na frente do painel
     /// e os atualiza todo quadro com os dados do aviao:
-    /// velocimetro (0-300 km/h), horizonte artificial, altimetro (0-1000 m), variometro (+-10 m/s),
+    /// velocimetro (0-300 km/h; 0-700 nos avioes rapidos), horizonte artificial, altimetro (0-1000 m), variometro (+-10 m/s),
     /// barra de potencia, 4 luzes (trem, falha de motor, estol, dano), manche e manetes que se mexem.
     /// Convencao de angulos dos ponteiros: graus no sentido horario a partir de "cima" (como visto pelo piloto).
     /// </summary>
@@ -15,6 +15,7 @@ namespace Aviao.Cockpit
     public class CockpitInstruments : MonoBehaviour
     {
         public Transform Yoke;
+        public Transform Yoke2; // manche do copiloto (opcional)
         public Transform ThrottleKnob;
         public Transform GearKnob;
 
@@ -49,6 +50,7 @@ namespace Aviao.Cockpit
         // ponteiros e leituras
         Transform _asiNeedle, _altNeedle, _vsiNeedle;
         SevenSeg _asiDigits, _altDigits;
+        float _asiMax = 300f;
         float _asi, _alt, _vsi, _yokePitch, _yokeRoll, _thrKnob, _gearKnob;
 
         // horizonte artificial
@@ -76,7 +78,7 @@ namespace Aviao.Cockpit
         readonly Material[] _lampOff = new Material[4];
         readonly bool[] _lampState = new bool[4];
 
-        Vector3 _yokeBase, _thrBase, _gearBase;
+        Vector3 _yokeBase, _yoke2Base, _thrBase, _gearBase;
         bool _built;
 
         void OnEnable() { Resolve(); }
@@ -110,6 +112,7 @@ namespace Aviao.Cockpit
             _discMesh = MakeDiscMesh(40);
 
             if (Yoke != null) _yokeBase = Yoke.localPosition;
+            if (Yoke2 != null) _yoke2Base = Yoke2.localPosition;
             if (ThrottleKnob != null) _thrBase = ThrottleKnob.localPosition;
             if (GearKnob != null) _gearBase = GearKnob.localPosition;
 
@@ -163,11 +166,17 @@ namespace Aviao.Cockpit
         void BuildAsi(float x, float y)
         {
             Transform g = MakeGauge("Velocimetro", x, y);
-            for (int v = 0; v <= 300; v += 10)
+            // aviao rapido (VNE acima de 300 km/h) ganha um relogio ate 700 km/h
+            float vne = _ac != null ? _ac.Specs.vneKmh : 0f;
+            bool fast = vne > 300f;
+            _asiMax = fast ? 700f : 300f;
+            int step = fast ? 20 : 10, majorEvery = fast ? 100 : 50;
+            float greenFrom = fast ? _ac.Specs.vs1Kmh : 80f, greenTo = fast ? vne * 0.85f : 200f, redFrom = fast ? vne - 20f : 260f;
+            for (int v = 0; v <= (int)_asiMax; v += step)
             {
-                bool major = v % 50 == 0;
-                float a = SweepStart + v / 300f * SweepRange;
-                Color32 col = v >= 260 ? CRed : (v >= 80 && v <= 200 ? CGreen : CWhite);
+                bool major = v % majorEvery == 0;
+                float a = SweepStart + v / _asiMax * SweepRange;
+                Color32 col = v >= redFrom ? CRed : (v >= greenFrom && v <= greenTo ? CGreen : CWhite);
                 Tick(g, a, FaceR - 0.003f, major ? 0.011f : 0.006f, major ? 0.0035f : 0.0022f, col);
             }
             _asiNeedle = Needle(g, 0.040f, 0.008f, 0.0035f, CNeedle);
@@ -352,9 +361,9 @@ namespace Aviao.Cockpit
             float k = 1f - Mathf.Exp(-14f * dt);
 
             // velocimetro
-            float spd = _ac.AirspeedKmh;
-            _asi = Mathf.Lerp(_asi, Mathf.Clamp(spd, 0f, 300f), k);
-            SetNeedle(_asiNeedle, SweepStart + _asi / 300f * SweepRange);
+            float spd = _ac.DisplaySpeedKmh;
+            _asi = Mathf.Lerp(_asi, Mathf.Clamp(spd, 0f, _asiMax), k);
+            SetNeedle(_asiNeedle, SweepStart + _asi / _asiMax * SweepRange);
             if (_asiDigits != null) _asiDigits.Set(Mathf.RoundToInt(spd));
 
             // altimetro
@@ -450,7 +459,7 @@ namespace Aviao.Cockpit
             bool blink = (Time.time * 3f) % 1f < 0.55f;
             SetLamp(0, !destroyed && _ac.GearDown);
             SetLamp(1, !destroyed && _ac.EngineFailed && blink);
-            SetLamp(2, !destroyed && _ac.IsStalled && !_ac.IsGrounded);
+            SetLamp(2, !destroyed && _ac.StallWarning); // luz de aviso de estol: acende antes do estol
             SetLamp(3, !destroyed && pct >= 25f && (pct < 60f || blink));
         }
 
@@ -472,6 +481,11 @@ namespace Aviao.Cockpit
                 // puxar (pitch +1) = manche vem em direcao ao piloto (-Z); roll +1 (asa direita desce) = gira no sentido horario
                 Yoke.localPosition = _yokeBase + new Vector3(0f, 0f, -0.03f * _yokePitch);
                 Yoke.localRotation = Quaternion.Euler(0f, 0f, -20f * _yokeRoll);
+            }
+            if (Yoke2 != null && Yoke != null)
+            {
+                Yoke2.localPosition = _yoke2Base + (Yoke.localPosition - _yokeBase);
+                Yoke2.localRotation = Yoke.localRotation;
             }
             _thrKnob = Mathf.Lerp(_thrKnob, Mathf.Clamp01(_ac.Throttle), k);
             if (ThrottleKnob != null)
