@@ -83,18 +83,58 @@ namespace Aviao.UI
                 case "LittleRunwayLeft": return "Pouca pista restante";
                 case "RunwayOverrun": return "Passou do fim da pista";
                 case "LeftRunwaySide": return "Saiu pela lateral da pista";
+                case "OffRunway": return "Pousou fora da pista";
                 default: return type;
             }
+        }
+
+        static string AirbrakeText(AircraftController a)
+        {
+            float p = a.AirbrakePosition;
+            if (a.AirbrakeDeployed) return p >= 0.999f ? "ABERTO" : "ABRINDO " + Mathf.RoundToInt(p * 100f) + "%";
+            return p <= 0.001f ? "FECHADO" : "FECHANDO " + Mathf.RoundToInt(p * 100f) + "%";
+        }
+
+        /// <summary>"Vento: 330° 25 km/h (frente-esq.)": de onde vem, forca atual (com rajada) e lado em relacao ao nariz.</summary>
+        static string WindText(AircraftController a)
+        {
+            var ws = a.WindSettings;
+            if (ws == null || !ws.enabled) return "Vento: calmo";
+            Vector3 w = a.WindVector;
+            w.y = 0f;
+            float kmh = Flight.AeroMath.MsToKmh(w.magnitude);
+            if (kmh < 2f) return "Vento: calmo";
+            // De onde vem: oposto do vetor (0 = norte = +Z, 90 = leste = +X).
+            float from = Mathf.Repeat(Mathf.Atan2(-w.x, -w.z) * Mathf.Rad2Deg, 360f);
+            Vector3 f = a.transform.forward;
+            float heading = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+            float rel = Mathf.DeltaAngle(heading, from); // 0 = de frente, + = pela direita
+            string side;
+            float ar = Mathf.Abs(rel);
+            string lr = rel >= 0f ? "dir." : "esq.";
+            if (ar < 20f) side = "de frente";
+            else if (ar < 70f) side = "frente-" + lr;
+            else if (ar < 110f) side = "lateral " + lr;
+            else if (ar < 160f) side = "trás-" + lr;
+            else side = "de cauda";
+            int fromRounded = Mathf.RoundToInt(from / 10f) * 10 % 360;
+            return "Vento: " + fromRounded.ToString("000") + "° " + Mathf.RoundToInt(kmh) + " km/h (" + side + ")";
         }
 
         void DrawShadowed(Rect r, string text, GUIStyle st, Color c)
         {
             var old = st.normal.textColor;
-            st.normal.textColor = Color.black;
-            GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, st);
-            st.normal.textColor = c;
+            var oldHover = st.hover.textColor;
+            // Sombra proporcional ao tamanho da letra: com deslocamento fixo de 2 px,
+            // em telas pequenas o texto parecia "duplicado".
+            float off = Mathf.Max(1f, Mathf.Round(st.fontSize * 0.06f));
+            // "hover" tambem: senao, com o mouse em cima, a sombra sai branca e o texto parece duplicado.
+            st.normal.textColor = st.hover.textColor = new Color(0f, 0f, 0f, 0.75f);
+            GUI.Label(new Rect(r.x + off, r.y + off, r.width, r.height), text, st);
+            st.normal.textColor = st.hover.textColor = c;
             GUI.Label(r, text, st);
             st.normal.textColor = old;
+            st.hover.textColor = oldHover;
         }
 
         void OnGUI()
@@ -110,14 +150,17 @@ namespace Aviao.UI
             var sb = new StringBuilder();
             if (_aircraft != null)
             {
-                sb.AppendLine("Velocidade: " + Mathf.RoundToInt(_aircraft.AirspeedKmh) + " km/h");
+                sb.AppendLine((_aircraft.IsGrounded ? "Velocidade no chão: " : "Velocidade: ") + Mathf.RoundToInt(_aircraft.DisplaySpeedKmh) + " km/h");
                 sb.AppendLine("Altitude: " + Mathf.RoundToInt(_aircraft.AltitudeM) + " m");
                 sb.AppendLine("Vel. vertical: " + _aircraft.VerticalSpeedMs.ToString("+0.0;-0.0;0.0") + " m/s");
-                sb.AppendLine("Potencia: " + Mathf.RoundToInt(_aircraft.Throttle * 100f) + "%");
-                sb.AppendLine("Trem: " + (_aircraft.GearDown ? "BAIXADO" : "RECOLHIDO"));
+                sb.AppendLine("Potência: " + Mathf.RoundToInt(_aircraft.Throttle * 100f) + "%");
+                sb.AppendLine("Trem: " + (!_aircraft.HasRetractableGear ? "FIXO" : _aircraft.GearDown ? "BAIXADO" : "RECOLHIDO"));
+                sb.AppendLine("Freio aéreo: " + AirbrakeText(_aircraft));
+                sb.AppendLine(WindText(_aircraft));
+                if (_aircraft.Specs.gLimitPositive > 0f) sb.AppendLine("Força G: " + _aircraft.LoadFactor.ToString("0.0") + " (limite " + _aircraft.Specs.gLimitPositive.ToString("0") + ")");
             }
             if (_damage != null) sb.AppendLine("Avarias: " + Mathf.RoundToInt(_damage.DamagePercent) + "%");
-            var rect = new Rect(m, m, 420 * s, lh * 6.4f);
+            var rect = new Rect(m, m, 560 * s, lh * 9.4f);
             GUI.DrawTexture(rect, _bg);
             GUI.Label(new Rect(rect.x + 12 * s, rect.y + 8 * s, rect.width, rect.height), sb.ToString(), _label);
 
@@ -137,6 +180,29 @@ namespace Aviao.UI
             {
                 var r = new Rect(0, Screen.height * 0.18f, Screen.width, 90 * s);
                 DrawShadowed(r, "FALHA DE MOTOR", _title, new Color(1f, 0.2f, 0.15f));
+            }
+
+            // Parafuso (vermelho, piscando) ou estol (amarelo): o aviso de estol em si e a buzina e a luz do painel.
+            if (_aircraft != null && !ended && (_aircraft.IsSpinning || (_aircraft.IsStalled && !_aircraft.IsGrounded)))
+            {
+                bool spin = _aircraft.IsSpinning;
+                if (!spin || Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.4f)
+                {
+                    var r = new Rect(0, Screen.height * 0.36f, Screen.width, 90 * s);
+                    DrawShadowed(r, spin ? "PARAFUSO" : "ESTOL", _title, spin ? new Color(1f, 0.2f, 0.15f) : new Color(1f, 0.8f, 0.2f));
+                }
+            }
+
+            // Aviso de G: perto do limite (amarelo) ou passando dele (vermelho)
+            if (_aircraft != null && !ended && _aircraft.Specs.gLimitPositive > 0f)
+            {
+                float g = _aircraft.LoadFactor, pos = _aircraft.Specs.gLimitPositive, neg = _aircraft.Specs.gLimitNegative;
+                if (g > pos * 0.8f || g < -neg * 0.8f)
+                {
+                    bool over = g > pos || g < -neg;
+                    var r = new Rect(0, Screen.height * 0.27f, Screen.width, 90 * s);
+                    DrawShadowed(r, over ? "EXCESSO DE G!" : "CUIDADO: FORÇA G", _title, over ? new Color(1f, 0.2f, 0.15f) : new Color(1f, 0.8f, 0.2f));
+                }
             }
 
             // Direita: FPS e dispositivo
@@ -165,9 +231,10 @@ namespace Aviao.UI
                 DrawShadowed(new Rect(panel.x, y, panel.width, 60 * s), "Pontos: " + sc.Score.ToString("N0"), _big, Color.white);
                 y += 70 * s;
                 int stars = sc.Stars;
-                DrawShadowed(new Rect(panel.x, y, panel.width, 110 * s),
-                    new string('★', Mathf.Clamp(stars, 0, 3)) + new string('☆', 3 - Mathf.Clamp(stars, 0, 3)),
-                    _stars, new Color(1f, 0.85f, 0.2f));
+                // uma estrela por espaco, para nunca encostarem umas nas outras
+                for (int i = 0; i < 3; i++)
+                    DrawShadowed(new Rect(panel.center.x + (i - 1) * 130 * s - 60 * s, y, 120 * s, 110 * s),
+                        i < stars ? "★" : "☆", _stars, new Color(1f, 0.85f, 0.2f));
                 y += 120 * s;
 
                 DrawShadowed(new Rect(panel.x + 40 * s, y, panel.width, 36 * s), "Penalidades:", _label, Color.white);

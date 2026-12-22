@@ -32,8 +32,12 @@ namespace Aviao.Camera
         Vector3 _lastFlatForward = Vector3.forward;
         readonly RaycastHit[] _hits = new RaycastHit[16];
         bool _initialized;
+        readonly CameraFeel _feel = new CameraFeel();
+        Vector3 _shakeOffset;
+        Quaternion _shakeRotation = Quaternion.identity;
         UnityEngine.Camera _cam;
         Transform _cockpit, _eye;
+        List<GameObject> _nose = new List<GameObject>();
         // Partes do aviao escondidas por dentro (continuam fazendo sombra) e como estavam antes.
         readonly List<Renderer> _hiddenParts = new List<Renderer>();
         readonly List<ShadowCastingMode> _hiddenModes = new List<ShadowCastingMode>();
@@ -102,6 +106,28 @@ namespace Aviao.Camera
         {
             if (Target == null) return;
             Hook();
+            // tira o tremor do quadro anterior antes de posicionar
+            transform.position -= _shakeOffset;
+            transform.rotation = transform.rotation * Quaternion.Inverse(_shakeRotation);
+            _shakeOffset = Vector3.zero;
+            _shakeRotation = Quaternion.identity;
+            Place();
+            Shake();
+        }
+
+        void Shake()
+        {
+            bool cockpit = Mode == CameraMode.Cabine;
+            _feel.Step(Target, Time.deltaTime, cockpit, out Vector3 offset, out Vector3 euler, out float fov);
+            _shakeOffset = offset;
+            _shakeRotation = Quaternion.Euler(euler);
+            transform.position += _shakeOffset;
+            transform.rotation = transform.rotation * _shakeRotation;
+            if (_cam != null) _cam.fieldOfView = (cockpit ? CockpitFov : _externalFov) + fov;
+        }
+
+        void Place()
+        {
 
             if (Mode == CameraMode.Cabine)
             {
@@ -161,6 +187,8 @@ namespace Aviao.Camera
                 _hiddenModes.Add(r.shadowCastingMode);
                 r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
+            // o nariz (a frente do painel) continua visivel, para a helice nao ficar solta no ar
+            _nose = Aviao.Cockpit.CockpitNose.Build(Target, _eye);
         }
 
         void ExitCockpit()
@@ -171,6 +199,8 @@ namespace Aviao.Camera
 
         void RestoreParts()
         {
+            foreach (var n in _nose) if (n != null) Destroy(n);
+            _nose.Clear();
             for (int i = 0; i < _hiddenParts.Count; i++)
                 if (_hiddenParts[i] != null) _hiddenParts[i].shadowCastingMode = _hiddenModes[i];
             _hiddenParts.Clear();

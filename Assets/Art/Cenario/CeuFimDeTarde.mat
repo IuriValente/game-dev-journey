@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: CeuFimDeTarde
+  m_Shader: {fileID: 4800000, guid: a0bfea10814ed1e4cb936bac6bc9e610, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Cobertura: 0.45
+    m_Colors:
+    - _CorNuvem: {r: 1, g: 0.88, b: 0.76, a: 1}
+    - _CorSol: {r: 1, g: 0.78, b: 0.45, a: 1}
+    - _DirSol: {r: 0.86527723, g: 0.20359464, b: 0.45808792, a: 0}
+    - _Horizonte: {r: 0.95, g: 0.72, b: 0.52, a: 1}
+    - _Solo: {r: 0.54999995, g: 0.45, b: 0.37999994, a: 1}
+    - _Zenite: {r: 0.19999996, g: 0.37999994, b: 0.68, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

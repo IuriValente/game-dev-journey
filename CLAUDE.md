@@ -3,7 +3,8 @@
 > Primeiro projeto de jogo do dono. Explique tudo de forma simples. Perguntas: curtas, diretas, uma de cada vez quando possível.
 
 ## Status atual
-- Fase: **4 — MVP** (teste rápido aprovado em 2026-12-20; protótipo em `Assets/`, cena `Assets/Scenes/Prototipo.unity`)
+- Fase: **4 — MVP, Sprint 1** (plano em `docs/04-mvp-plano.md`; branch `mvp/sprint-1`; cena atual `Assets/Scenes/Prototipo.unity`)
+- Conferir compilação com a Unity aberta: `python tools/compile_check.py` (tem que dar 0 erros e 0 avisos)
 - Jogo (ideia: jogo 3D de avião: pousos de emergência, destruição realista, voxel art com iluminação realista, PC)
 - Engine: **Unity 6** (C#), escolhida em 2026-12-20 (ver `docs/02-engine.md`)
 
@@ -33,10 +34,24 @@ Cada ciclo termina com algo **jogável** e testado. Nada de passar semanas sem t
 | `referencias-avioes` | **Arte:** pesquisa aviões reais e cria fichas de aviões originais, com nomes próprios e diferenças visuais, para evitar problemas de marca e copyright |
 | `iluminacao` | **Arte:** luz, céu, clima, pós-processamento, fogo e fumaça, e níveis de qualidade gráfica |
 | `interiores-cabine` | **Arte:** cabine em primeira pessoa, com painel, instrumentos legíveis, alertas e cabine danificada |
+| `tech-lead` | **Sênior:** revisa todo código antes de ir para o dono (bugs, desempenho, arquitetura) |
+| `fisica-voo` | **Sênior:** modelo de voo realista, calibrado com dados reais (manual/POH) e testes "manual × jogo" |
+| `audio` | **Pleno:** sons do jogo, só gratuitos e CC0, com licença conferida |
+| `dev-junior` | **Júnior:** tarefas simples e repetitivas (textos, documentação, ajustes seguindo exemplo) |
 
-Fluxo: `requisitos` define → `referencias-avioes` cria a ficha do avião → `voxel-art`/`interiores-cabine`/`iluminacao` fazem a arte → `frontend`/`backend` constroem → `qa-testes` valida → dono joga e aprova.
+Fluxo: `requisitos` define → `referencias-avioes` cria a ficha do avião → `fisica-voo` calibra o voo → `voxel-art`/`interiores-cabine`/`iluminacao`/`audio` fazem arte e som → `frontend`/`backend` constroem → `tech-lead` revisa → `qa-testes` valida → dono joga e aprova.
+**Níveis:** cada agente usa um modelo de IA conforme a dificuldade da tarefa. **Sênior** (Opus) cuida de arquitetura, física e revisão; **pleno** (Sonnet) implementa no dia a dia (backend, frontend, arte, QA, requisitos, áudio); **júnior** (Haiku) faz tarefas simples, mais rápidas e baratas.
+
 
 Arte fica documentada em `docs/arte/`.
+
+## Skills e plugins
+- `find-skills` só pode ser acionado manualmente pelo dono (nunca automaticamente).
+- Proibido rodar `npx skills add -g -y` ou instalar skills/plugins de terceiros sem revisão manual prévia do dono.
+- Tarefas de Unity 6: priorizar o plugin oficial da Unity (`unity@unity-agent-plugin`) e a skill `using-unity`.
+- Não acionar os agentes de `.claude/agents/` em paralelo sem necessidade; nas fases iniciais, no máximo 1 ou 2 por vez.
+- Proibido `git add`, `git commit` e `git push` automáticos.
+- Builds jogáveis ficam fora do Git; publicar via GitHub Releases (ex.: `v0.1.0-mvp`).
 
 ## Documentos (`docs/`)
 - `diario.md` — **diário de desenvolvimento**: toda mudança é registrada aqui (data, o que, por quê, como testar)

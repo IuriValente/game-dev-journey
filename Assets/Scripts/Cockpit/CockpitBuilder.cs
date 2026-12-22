@@ -67,6 +67,20 @@ namespace Aviao.Cockpit
             Transform existing = planeRoot.Find(RootName);
             if (existing != null) return existing.gameObject;
 
+            var info = planeRoot.GetComponent<VoxelPlaneInfo>();
+            if (info != null && info.DisplayName == GuaraniModelFactory.DisplayName)
+            {
+                GameObject guarani = GuaraniCockpit.Build(planeRoot);
+                CabinDecor.Attach(guarani.transform, TopFrameY(planeRoot));
+                return guarani;
+            }
+            if (info != null && info.DisplayName == GuaraniModelFactory.CarcaraName)
+            {
+                GameObject carcara = CarcaraCockpit.Build(planeRoot);
+                CabinDecor.Attach(carcara.transform, TopFrameY(planeRoot));
+                return carcara;
+            }
+
             var root = new GameObject(RootName);
             root.transform.SetParent(planeRoot, false);
 
@@ -95,7 +109,16 @@ namespace Aviao.Cockpit
             ins.ThrottleKnob = thr.transform;
             ins.GearKnob = gear.transform;
             ins.Initialize();
+            CabinDecor.Attach(root.transform, TopFrameY(planeRoot));
             return root;
+        }
+
+        /// <summary>Altura da moldura de cima do para-brisa (no espaco da cabine).</summary>
+        public static float TopFrameY(Transform planeRoot)
+        {
+            var info = planeRoot != null ? planeRoot.GetComponent<VoxelPlaneInfo>() : null;
+            bool alta = info != null && (info.DisplayName == GuaraniModelFactory.DisplayName || info.DisplayName == GuaraniModelFactory.CarcaraName);
+            return alta ? 0.50f : 0.40f;
         }
 
         // ---------------------------------------------------------------- geometria
@@ -170,7 +193,7 @@ namespace Aviao.Cockpit
 
         static int I(float v) { return Mathf.RoundToInt(v / VoxelSize); }
 
-        static void Box(VoxelModel m, string part, Color32 c, float x0, float y0, float z0, float x1, float y1, float z1)
+        internal static void Box(VoxelModel m, string part, Color32 c, float x0, float y0, float z0, float x1, float y1, float z1)
         {
             int ax = I(x0), ay = I(y0), az = I(z0);
             int bx = Mathf.Max(ax + 1, I(x1)), by = Mathf.Max(ay + 1, I(y1)), bz = Mathf.Max(az + 1, I(z1));
@@ -187,7 +210,7 @@ namespace Aviao.Cockpit
             Box(m, part, c, -x1, y0, z0, -x0, y1, z1);
         }
 
-        static GameObject MakePart(Transform parent, string goName, VoxelModel model, string part, Texture2D palette, Material mat, Vector3 pivot)
+        internal static GameObject MakePart(Transform parent, string goName, VoxelModel model, string part, Texture2D palette, Material mat, Vector3 pivot)
         {
             var go = new GameObject(goName);
             go.transform.SetParent(parent, false);
@@ -203,7 +226,7 @@ namespace Aviao.Cockpit
             return go;
         }
 
-        static Material CreateMaterial(Texture2D palette)
+        internal static Material CreateMaterial(Texture2D palette)
         {
             Shader sh = Shader.Find("Universal Render Pipeline/Lit");
             if (sh == null) sh = Shader.Find("Standard");

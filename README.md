@@ -20,8 +20,14 @@ Trabalho com uma equipe de agentes de IA ([Claude Code](https://claude.com/claud
 | `referencias-avioes` | **Arte:** pesquisa aviões reais e cria fichas de aviões originais, com nomes próprios e diferenças visuais, para evitar problemas de marca e copyright |
 | `iluminacao` | **Arte:** luz, céu, clima, pós-processamento, fogo e fumaça, e níveis de qualidade gráfica |
 | `interiores-cabine` | **Arte:** cabine em primeira pessoa, com painel, instrumentos legíveis, alertas e cabine danificada |
+| `tech-lead` | **Sênior:** revisa todo código antes de ir para o dono (bugs, desempenho, arquitetura) |
+| `fisica-voo` | **Sênior:** modelo de voo realista, calibrado com dados reais (manual/POH) e testes "manual × jogo" |
+| `audio` | **Pleno:** sons do jogo, só gratuitos e CC0, com licença conferida |
+| `dev-junior` | **Júnior:** tarefas simples e repetitivas (textos, documentação, ajustes seguindo exemplo) |
 
-Fluxo: **requisitos define → arte cria aviões e cenários originais → front/back constroem → QA valida → eu jogo e aprovo.**
+Fluxo: **requisitos define → arte cria aviões e cenários originais → física calibra o voo com dados reais → front/back constroem → tech lead revisa → QA valida → eu jogo e aprovo.**
+**Níveis:** cada agente usa um modelo de IA conforme a dificuldade da tarefa. **Sênior** (Opus) cuida de arquitetura, física e revisão; **pleno** (Sonnet) implementa no dia a dia (backend, frontend, arte, QA, requisitos, áudio); **júnior** (Haiku) faz tarefas simples, mais rápidas e baratas.
+
 
 ## Modelo de desenvolvimento
 
