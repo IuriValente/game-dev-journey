@@ -28,11 +28,11 @@ namespace Aviao.Voxels
 
         // ---- Paleta da ficha (secao 4) ----
         static readonly Color32 Branco = new Color32(238, 240, 238, 255);
-        static readonly Color32 Verde = new Color32(16, 86, 60, 255);
+        static readonly Color32 Verde = new Color32(32, 146, 88, 255);
         static readonly Color32 Amarelo = new Color32(252, 196, 24, 255);
         static readonly Color32 Laranja = new Color32(226, 92, 38, 255);
         static readonly Color32 Grafite = new Color32(58, 64, 70, 255);
-        static readonly Color32 Vidro = new Color32(28, 38, 52, 255);
+        static readonly Color32 Vidro = new Color32(62, 112, 150, 255);
         static readonly Color32 Metal = new Color32(130, 135, 142, 255);
         static readonly Color32 Agua = new Color32(0, 150, 150, 255);
 

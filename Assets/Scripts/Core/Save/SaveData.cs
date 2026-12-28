@@ -10,6 +10,8 @@ namespace Aviao.Save
         public string missionId = "";
         public int bestScore;
         public int bestStars;
+        /// <summary>Melhor desfecho na fase (0 = nenhum pouso, 1 = brusco, 2 = seguro). Ver LandingOutcome.</summary>
+        public int bestOutcome;
     }
 
     /// <summary>Configuracoes do jogador. Nenhum dado pessoal e guardado.</summary>
@@ -32,10 +34,12 @@ namespace Aviao.Save
     public class SaveData
     {
         /// <summary>Versao atual do formato. Aumente ao mudar o formato e escreva a migracao em SaveMigrator.</summary>
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
         public List<MissionRecord> missions = new List<MissionRecord>();
+        /// <summary>Quantas fases estao liberadas (a partir da primeira).</summary>
+        public int unlockedPhases = 1;
         public SettingsData settings = new SettingsData();
 
         /// <summary>Procura o registro de uma fase (null se ainda nao jogou).</summary>
@@ -74,10 +78,12 @@ namespace Aviao.Save
         {
             if (missions == null) missions = new List<MissionRecord>();
             missions.RemoveAll(m => m == null || string.IsNullOrEmpty(m.missionId));
+            unlockedPhases = Math.Max(1, unlockedPhases);
             foreach (var m in missions)
             {
                 m.bestScore = Math.Max(0, m.bestScore);
                 m.bestStars = Math.Max(0, Math.Min(3, m.bestStars));
+                m.bestOutcome = Math.Max(0, Math.Min(2, m.bestOutcome));
             }
             if (settings == null) settings = new SettingsData();
             settings.masterVolume = Clamp(settings.masterVolume, 0f, 1f);
@@ -101,8 +107,8 @@ namespace Aviao.Save
         {
             bool changed = false;
             if (data.version < 1) { data.version = 1; changed = true; } // 0 = arquivo sem versao
-            // Exemplo para o futuro:
-            // if (data.version == 1) { ...converter campos...; data.version = 2; changed = true; }
+            // 1 -> 2: entraram as fases. Quem ja jogava comeca com a fase 1 liberada; notas antigas ficam.
+            if (data.version == 1) { data.unlockedPhases = 1; data.version = 2; changed = true; }
             return changed;
         }
     }

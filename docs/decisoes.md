@@ -61,3 +61,22 @@
 | 2026-12-20 | Carcará: empuxo limitado pela **potência** (cai com a velocidade) na subida | Com empuxo constante a oscilação lenta (fugoide) crescia sem parar em subida forte | `fisica-voo` |
 | 2026-12-20 | Limite de G só no Carcará (+7 / -3,5; asa quebra em 1,5x) | Completar a ficha do avião, pedido do dono | Claude (a confirmar pelo dono) |
 | 2026-12-20 | **Parafuso (spin)** nos três aviões: queda de asa, autorrotação, profundor sem força no parafuso e saída só com leme contrário; aviso de estol antes do estol. Asa alta sai sozinho, Guarani e Carcará não; o Carcará é mais severo que o A-29 real de propósito | Pedido do dono: estol fácil demais de recuperar; ordem de dificuldade pedida por ele | Dono (pedido) / `fisica-voo` |
+| 2026-12-22 | **Nome oficial do monomotor de asa alta: Alvorada A-160** (antes "Monomotor de asa alta"). Nome original; referência de categoria Cessna 172 | Pedido do dono | Dono |
+| 2026-12-22 | **Nome Alvorada A-160 mantido** após a checagem (risco médio: projeto Avibras A-90 Alvorada). Consultar INPI e ANAC antes de vender o jogo | Decisão do dono | Dono |
+| 2026-12-22 | **Fases como dados** (`FaseConfig`, um arquivo por fase) na mesma cena; regras de desbloqueio em C# puro | Ajustar fase sem mexer em código nem duplicar cena | Dono |
+| 2026-12-22 | **Pouso Seguro** = sem toque forte e sem avarias; **Brusco** = o resto dos pousos. A próxima fase abre pela **nota** (meta da fase), seja Seguro ou Brusco. Área alternativa custa 1.000 pontos; a fase decide o vento (o jogador pode desligar) | Plano aprovado pelo dono; valores a ajustar jogando | Claude (proposta) / Dono |
+| 2026-12-22 | **Freios reforçados para o jogo:** freio de roda 1,7x o real (`brakeGameBoost`, o valor do manual continua guardado e testado) e freio aéreo com bem mais arrasto | O dono achou fraco; sentir o efeito pesa mais que copiar o manual aqui | Dono (pedido) / Claude (valores) |
+| 2026-12-22 | Na cabine, a hélice em molinete aparece como disco (por fora continuam as pás) | As pás passando na frente do vidro pareciam piscar | Dono (aprovou a correção) / Claude |
+| 2026-12-22 | **Proteção de estol em alta velocidade** (ajuda ao jogador): acima de 1,3 x a velocidade de estol o manche para 1,5° antes do estol; abaixo de 1,1 x não age; não tira o avião de um parafuso já iniciado. Desliga com `stallLimiterStrength = 0` | O dono quer estol só em baixa velocidade; o avião real também estola rápido se puxar forte, então fica separado e ajustável | Dono (pedido) / `fisica-voo` (valores) |
+
+## 2026-12-22 — Visual de dia claro e detalhes por cima dos voxels
+- A imagem `docs/arte/referencia/conceito-visual.jpg` é a referência do visual final, para os três aviões.
+- A luz de dia é aplicada por código (`DayLook`), sem mudar a cena: desativando o componente volta o fim de tarde.
+- Piloto, matrícula e montantes usam voxels menores (`PlaneDecals`), sem colisor, sem mudar a física.
+- Flaps serão adicionados aos três aviões, cada um com suas características (pedido do dono).
+
+## 2026-12-22 — Flaps
+- Substitui a decisão de 2026-12-20 "Sem flaps no jogo por enquanto" (pedido do dono).
+- Estágios como no avião real de referência: Guarani 3 (manual), Alvorada 3 (elétrico), Carcará 1 (elétrico, duas posições).
+- Acima da velocidade máxima do flap o vento o empurra de volta, **sem dano**. No real pode danificar; aqui seria punir o jogador por um limite fácil de esquecer (`fisica-voo`, a confirmar pelo dono).
+- Nenhuma fase exige flap e a pontuação não mudou.

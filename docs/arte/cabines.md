@@ -1,4 +1,4 @@
-# Cabine do monomotor de asa alta (protótipo)
+# Cabine do Alvorada A-160 (asa alta, protótipo)
 
 Gerada por código: `Assets/Scripts/Cockpit/CockpitBuilder.cs` (voxels) e `CockpitInstruments.cs` (relógios que funcionam). Criada na 1ª vez que o jogador aperta C / R3, como filho `Cockpit` do avião (sem colisores, sem Rigidbody). Layout inspirado em cabines desenhadas em estilo vetor (para-brisa largo, coluna central fina, painel embaixo); nada copiado de painéis reais.
 

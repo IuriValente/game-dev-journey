@@ -2,12 +2,14 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using Aviao.Flight;
+using Aviao.Gameplay;
 using Aviao.Voxels;
 
 namespace Aviao.UI
 {
     /// <summary>
-    /// Menu de escolha do aviao. Abre ao iniciar o jogo e com a tecla M (ou Share no controle).
+    /// Menus do hangar. Ao iniciar o jogo (e com M ou Share) abre a selecao de fases; dela, "Voo livre"
+    /// abre a escolha do aviao. Numa fase o aviao e o da fase.
     /// Troca o MODELO em voxel e a FICHA DE VOO (cada aviao com a sua fisica, ver AircraftCatalog).
     /// Roda antes dos outros scripts para o modelo escolhido ja estar montado quando eles comecam.
     /// </summary>
@@ -42,6 +44,9 @@ namespace Aviao.UI
 
         public bool IsOpen { get; private set; }
         public int Current { get; private set; }
+        /// <summary>Alguma tela do hangar (fases ou aviao) esta aberta.</summary>
+        public bool AnyMenuOpen { get { return IsOpen || (_phases != null && _phases.IsOpen); } }
+        PhaseSelect _phases;
         int _cursor;
         bool _stickHeld;
         GUIStyle _title, _name, _detail;
@@ -52,9 +57,12 @@ namespace Aviao.UI
         {
             _shop = gameObject.AddComponent<CabinShop>();
             _pause = gameObject.AddComponent<PauseMenu>();
+            _phases = gameObject.AddComponent<PhaseSelect>();
+            gameObject.AddComponent<Aviao.Gameplay.DayLook>();
             gameObject.AddComponent<Aviao.Gameplay.SceneryExtras>(); // antes do ProximityColliders.Start
             var aircraft = FindAnyObjectByType<AircraftController>();
-            Current = Mathf.Clamp(PlayerPrefs.GetInt(PrefKey, 0), 0, Names.Length - 1);
+            var fase = FaseDirector.Current;
+            Current = Mathf.Clamp(fase != null ? fase.aircraftModel : PlayerPrefs.GetInt(PrefKey, 0), 0, Names.Length - 1);
             if (aircraft == null) return;
             Mount(aircraft.transform, Current);
             // Fisica propria de cada aviao: aplicada DEPOIS de montar as pecas (a inercia e fixada aqui)
@@ -62,14 +70,19 @@ namespace Aviao.UI
             aircraft.ApplySpecs(Aviao.Data.AircraftCatalog.Create(Current), Names[Current]);
             if (aircraft.GetComponent<Aviao.Gameplay.ProximityColliders>() == null)
                 aircraft.gameObject.AddComponent<Aviao.Gameplay.ProximityColliders>();
+            if (aircraft.GetComponent<Aviao.Gameplay.EngineSmoke>() == null)
+                aircraft.gameObject.AddComponent<Aviao.Gameplay.EngineSmoke>();
             if (aircraft.GetComponent<Aviao.Audio.AircraftAudio>() == null)
                 aircraft.gameObject.AddComponent<Aviao.Audio.AircraftAudio>();
         }
 
         void Start()
         {
-            if (!_askedThisSession) Open();
+            if (!_askedThisSession) _phases.Open();
         }
+
+        /// <summary>Ja escolheu: nao reabre o menu quando a cena recarregar.</summary>
+        public void MarkChosen() { _askedThisSession = true; }
 
         /// <summary>Troca as pecas do aviao pelo modelo escolhido (0 = Guarani, 1 = asa alta, 2 = Carcara).</summary>
         public static void Mount(Transform aircraft, int model)
@@ -92,10 +105,10 @@ namespace Aviao.UI
             info.GroundOffsetM = parts.GroundOffsetM;
         }
 
-        /// <summary>Recomeca a fase e mostra o menu principal (escolha do aviao).</summary>
+        /// <summary>Recomeca a fase e mostra o menu principal (selecao de fases).</summary>
         public static void ReturnToMenu()
         {
-            _askedThisSession = false;
+            _askedThisSession = false; // ao recarregar, abre a selecao de fases
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
@@ -113,10 +126,18 @@ namespace Aviao.UI
             _askedThisSession = true;
             IsOpen = false;
             Time.timeScale = 1f;
-            if (model == Current) return;
+            bool leavingPhase = FaseDirector.Current != null;
+            FaseDirector.SetFreeFlight();
+            if (model == Current && !leavingPhase) return;
             PlayerPrefs.SetInt(PrefKey, model);
             PlayerPrefs.Save();
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        void BackToPhases()
+        {
+            IsOpen = false;
+            _phases.Open();
         }
 
         void OnDisable()
@@ -130,14 +151,16 @@ namespace Aviao.UI
             var pad = Gamepad.current;
 
             if (_pause.IsOpen) return;
+            if (_phases.IsOpen) { _phases.Tick(); return; }
             if (!IsOpen)
             {
                 if ((kb != null && kb.mKey.wasPressedThisFrame) || (pad != null && pad.selectButton.wasPressedThisFrame))
-                    Open();
+                    _phases.Open(true); // no meio do voo: M ou Share de novo fecha
                 return;
             }
 
             if (_shop.IsOpen) return;
+            if (kb != null && kb.backspaceKey.wasPressedThisFrame) { BackToPhases(); return; }
             if ((kb != null && kb.iKey.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame))
             {
                 _shop.Open();
@@ -167,8 +190,9 @@ namespace Aviao.UI
 
         void OnGUI()
         {
-            if (!IsOpen || _shop.IsOpen || _pause.IsOpen) return;
+            if (!AnyMenuOpen || _shop.IsOpen || _pause.IsOpen) return;
             GUI.depth = -10; // por cima do HUD
+            if (_phases.IsOpen) { _phases.Draw(); return; }
             float s = Screen.height / 1080f;
             if (_title == null)
             {
@@ -181,7 +205,7 @@ namespace Aviao.UI
             _detail.fontSize = Mathf.RoundToInt(26 * s);
 
             Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.03f, 0.04f, 0.08f, 0.72f));
-            GUI.Label(new Rect(0, 190 * s, Screen.width, 90 * s), "ESCOLHA O AVIÃO", _title);
+            GUI.Label(new Rect(0, 190 * s, Screen.width, 90 * s), "VOO LIVRE · ESCOLHA O AVIÃO", _title);
 
             float w = 520 * s, h = 300 * s, gap = 40 * s;
             float x0 = (Screen.width - (Names.Length * w + (Names.Length - 1) * gap)) / 2f;
@@ -200,9 +224,11 @@ namespace Aviao.UI
             }
 
             GUI.Label(new Rect(0, 730 * s, Screen.width, 50 * s), "Setas ou direcional para escolher · Enter ou X para confirmar · clique também vale", _detail);
-            GUI.Label(new Rect(0, 780 * s, Screen.width, 50 * s), "Durante o jogo, M ou Share abre este menu", _detail);
-            if (GUI.Button(new Rect(Screen.width / 2f - 260 * s, 860 * s, 520 * s, 70 * s), "Enfeites da cabine (I ou bolinha)")) _shop.Open();
-            if (GUI.Button(new Rect(Screen.width / 2f - 260 * s, 945 * s, 520 * s, 70 * s), "Como jogar (controles)")) _pause.ShowControls();
+            GUI.Label(new Rect(0, 780 * s, Screen.width, 50 * s), "Durante o jogo, M ou Share abre a seleção de fases", _detail);
+            var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(28 * s) };
+            if (GUI.Button(new Rect(40 * s, 945 * s, 420 * s, 70 * s), "Voltar às fases (Backspace)", button)) BackToPhases();
+            if (GUI.Button(new Rect(Screen.width / 2f - 260 * s, 860 * s, 520 * s, 70 * s), "Enfeites da cabine (I ou bolinha)", button)) _shop.Open();
+            if (GUI.Button(new Rect(Screen.width / 2f - 260 * s, 945 * s, 520 * s, 70 * s), "Como jogar (controles)", button)) _pause.ShowControls();
         }
 
         static void Fill(Rect r, Color c)

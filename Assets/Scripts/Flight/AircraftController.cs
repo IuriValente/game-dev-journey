@@ -26,6 +26,7 @@ namespace Aviao.Flight
         [SerializeField] string buildingsRootName = "Predios";
 
         AircraftSpecs _s;
+        FlapSystem _flaps;
 
         Rigidbody _rb;
         FlightInput _input;
@@ -71,6 +72,30 @@ namespace Aviao.Flight
         public bool AirbrakeDeployed { get; private set; }
         /// <summary>Posicao real do freio aereo: 0 = fechado, 1 = todo aberto (abre/fecha em airbrakeDeployTime).</summary>
         public float AirbrakePosition { get; private set; }
+
+        // ---- Flaps (ligar aqui os botoes, a tela e a animacao) ----
+        /// <summary>Quantos estagios de flap este aviao tem, sem contar "recolhido" (Carcara 1, os outros 3; 0 = sem flaps).</summary>
+        public int FlapStageCount { get { return Flaps.StageCount; } }
+        /// <summary>Estagio pedido na alavanca: 0 = recolhido, FlapStageCount = todo baixado.</summary>
+        public int FlapStage { get { return Flaps.Stage; } }
+        /// <summary>Posicao real do flap: 0 = recolhido, 1 = todo baixado (move aos poucos; use na animacao).</summary>
+        public float FlapPosition { get { return Flaps.Position; } }
+        /// <summary>Angulo real do flap agora (graus).</summary>
+        public float FlapAngleDeg { get { return Flaps.AngleDeg; } }
+        /// <summary>Rapido demais para o estagio pedido: o vento empurra o flap de volta (avisar na tela).</summary>
+        public bool FlapOverspeed { get { return Flaps.Overspeed; } }
+        /// <summary>Velocidade maxima (km/h) do estagio pedido. 0 = recolhido.</summary>
+        public float FlapLimitKmh { get { return Flaps.LimitKmh; } }
+        /// <summary>Velocidade de estol (km/h) agora, em voo reto, ja com o flap (sem o freio aereo).</summary>
+        public float CurrentStallSpeedKmh { get { return Flaps.Specs.StallSpeedKmh; } }
+        /// <summary>Baixa um estagio de flap. Devolve false se ja estava todo baixado.</summary>
+        void OnFlapExtend() { ExtendFlaps(); }
+        void OnFlapRetract() { RetractFlaps(); }
+        public bool ExtendFlaps() { return Flaps.Extend(); }
+        /// <summary>Recolhe um estagio de flap. Devolve false se ja estava recolhido.</summary>
+        public bool RetractFlaps() { return Flaps.Retract(); }
+        FlapSystem Flaps { get { if (_flaps == null) ApplyDefinition(definition); return _flaps; } }
+
         public float AltitudeM { get { return transform.position.y; } }
         public float VerticalSpeedMs { get { return _rb != null ? _rb.linearVelocity.y : 0f; } }
         public bool IsStalled { get; private set; }
@@ -125,6 +150,7 @@ namespace Aviao.Flight
         void ApplyToBody()
         {
             _s.Sanitize(); // evita NaN na fisica se algum numero foi zerado no Inspector
+            _flaps = new FlapSystem(_s); // ficha nova = flaps recolhidos
             if (_rb == null) _rb = GetComponent<Rigidbody>();
             _rb.mass = _s.massKg;
             _rb.linearDamping = 0f;
@@ -145,6 +171,8 @@ namespace Aviao.Flight
             {
                 _input.GearToggled += ToggleGear;
                 _input.AirbrakeToggled += ToggleAirbrake;
+                _input.FlapExtendPressed += OnFlapExtend;
+                _input.FlapRetractPressed += OnFlapRetract;
             }
         }
 
@@ -154,6 +182,8 @@ namespace Aviao.Flight
             {
                 _input.GearToggled -= ToggleGear;
                 _input.AirbrakeToggled -= ToggleAirbrake;
+                _input.FlapExtendPressed -= OnFlapExtend;
+                _input.FlapRetractPressed -= OnFlapRetract;
             }
         }
 
@@ -226,6 +256,7 @@ namespace Aviao.Flight
             GearDown = true;
             AirbrakeDeployed = false;
             AirbrakePosition = 0f;
+            Flaps.Reset();
             _groundTimer = 0f; _wheelTimer = 0f; _airborneTime = 0f;
             _lastVelocity = _rb.linearVelocity;
             ResetWind();
@@ -317,16 +348,20 @@ namespace Aviao.Flight
             float air = vAir.magnitude;
             _airspeedMs = air;
 
+            // Flaps: dai em diante a aerodinamica usa a ficha "com flap" (recolhido = a propria _s).
+            Flaps.Step(dt, air);
+            AircraftSpecs aero = Flaps.Specs;
+
             bool wheels = _wheelTimer > 0f;
             Vector3 vLocal = transform.InverseTransformDirection(vAir);
             float alphaDeg = air > HandlingModel.MinAeroSpeedMs ? Mathf.Atan2(-vLocal.y, vLocal.z) * Mathf.Rad2Deg : 0f;
             float betaRad = air > HandlingModel.MinAeroSpeedMs ? Mathf.Atan2(vLocal.x, vLocal.z) : 0f;
             // Calculado a cada passo (1 raiz quadrada): ajustes ao vivo no Inspector valem na hora.
             float liftFactor = Mathf.Lerp(1f, _s.airbrakeLiftFactor, AirbrakePosition);
-            float stallSpeed = _s.StallSpeedMs / Mathf.Sqrt(Mathf.Max(liftFactor, 0.1f));
-            IsStalled = air < stallSpeed || Mathf.Abs(alphaDeg) > _s.stallAngleDeg;
+            float stallSpeed = aero.StallSpeedMs / Mathf.Sqrt(Mathf.Max(liftFactor, 0.1f));
+            IsStalled = air < stallSpeed || Mathf.Abs(alphaDeg) > aero.stallAngleDeg;
             bool flying = !IsGrounded && air > HandlingModel.MinAeroSpeedMs;
-            StallWarning = flying && (IsStalled || HandlingModel.StallWarning(alphaDeg, _s));
+            StallWarning = flying && (IsStalled || HandlingModel.StallWarning(alphaDeg, aero));
 
             // Forcas aerodinamicas
             bool windmilling = EngineFailed || _engine <= 0f;
@@ -338,7 +373,7 @@ namespace Aviao.Flight
                 Vector3 vDir = vAir / air;
                 float q = AeroMath.DynamicPressure(air);
                 float cl, cd;
-                AeroMath.Coefficients(_s, alphaDeg, GearDown, windmilling, AirbrakePosition, out cl, out cd, _inducedScale);
+                AeroMath.Coefficients(aero, alphaDeg, GearDown, windmilling, AirbrakePosition, out cl, out cd, _inducedScale);
 
                 Vector3 liftDir = Vector3.Cross(vDir, transform.right);
                 if (liftDir.sqrMagnitude > 1e-4f)
@@ -378,8 +413,8 @@ namespace Aviao.Flight
                 gustRollRate = _wind.RollGustRate,
                 rightWingUp = transform.right.y,
             };
-            _rb.AddRelativeTorque(HandlingModel.AngularAcceleration(st, _s), ForceMode.Acceleration);
-            SpinFraction = flying && !wheels ? HandlingModel.SpinFraction(alphaDeg, st.angularVelocityLocal, _s) : 0f;
+            _rb.AddRelativeTorque(HandlingModel.AngularAcceleration(st, aero), ForceMode.Acceleration);
+            SpinFraction = flying && !wheels ? HandlingModel.SpinFraction(alphaDeg, st.angularVelocityLocal, aero, air) : 0f;
 
             // Solo: atrito lateral das rodas, resistencia de rolagem e freio
             if (wheels)
@@ -393,7 +428,7 @@ namespace Aviao.Flight
                     float longi = Vector3.Dot(v, fwd);
                     float latAcc = Mathf.Clamp(-lat * _s.lateralGrip, -_s.maxLateralAccel, _s.maxLateralAccel);
                     // Atrito proporcional ao peso que esta nas rodas (peso - sustentacao), como no aviao real.
-                    float mu = _s.rollingFrictionCoefficient + (brake ? _s.brakeFrictionCoefficient : 0f);
+                    float mu = _s.rollingFrictionCoefficient + (brake ? _s.brakeFrictionCoefficient * _s.brakeGameBoost : 0f);
                     float decel = AeroMath.WheelFrictionDecel(mu, liftN, _rb.mass);
                     decel = Mathf.Min(decel, Mathf.Abs(longi) / Mathf.Max(dt, 1e-4f));
                     float longAcc = -Mathf.Sign(longi) * decel;

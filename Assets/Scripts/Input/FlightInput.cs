@@ -13,12 +13,15 @@ namespace Aviao.Input
     {
         public const float DeadZone = 0.15f;
 
-        InputAction _pitch, _roll, _yaw, _throttle, _brake, _gear, _camera, _restart, _airbrake;
+        InputAction _pitch, _roll, _yaw, _throttle, _brake, _gear, _camera, _restart, _airbrake, _flapDown, _flapUp;
         InputAction[] _all;
 
         public event Action GearToggled;
         /// <summary>Freio aereo: cada toque alterna aberto/fechado (F / L1).</summary>
         public event Action AirbrakeToggled;
+        /// <summary>Flaps, um estagio por toque: baixar (X / direcional para baixo) e recolher (Z / para cima).</summary>
+        public event Action FlapExtendPressed;
+        public event Action FlapRetractPressed;
         public event Action RestartPressed;
         public event Action CameraTogglePressed;
 
@@ -85,12 +88,17 @@ namespace Aviao.Input
             // e os gatilhos ja estao ocupados na aproximacao. F e L1 estavam livres.
             _airbrake = Button("Airbrake", "<Keyboard>/f", "<Gamepad>/leftShoulder");
 
+            _flapDown = Button("FlapDown", "<Keyboard>/x", "<Gamepad>/dpad/down");
+            _flapUp = Button("FlapUp", "<Keyboard>/z", "<Gamepad>/dpad/up");
+
             _gear.performed += OnGear;
+            _flapDown.performed += OnFlapDown;
+            _flapUp.performed += OnFlapUp;
             _camera.performed += OnCamera;
             _restart.performed += OnRestart;
             _airbrake.performed += OnAirbrake;
 
-            _all = new[] { _pitch, _roll, _yaw, _throttle, _brake, _gear, _camera, _restart, _airbrake };
+            _all = new[] { _pitch, _roll, _yaw, _throttle, _brake, _gear, _camera, _restart, _airbrake, _flapDown, _flapUp };
             foreach (var a in _all) a.Enable();
 
             InputSystem.onActionChange += OnActionChange;
@@ -101,18 +109,23 @@ namespace Aviao.Input
             InputSystem.onActionChange -= OnActionChange;
             if (_all == null) return;
             _gear.performed -= OnGear;
+            _flapDown.performed -= OnFlapDown;
+            _flapUp.performed -= OnFlapUp;
             _camera.performed -= OnCamera;
             _restart.performed -= OnRestart;
             _airbrake.performed -= OnAirbrake;
             foreach (var a in _all) { a.Disable(); a.Dispose(); }
             _all = null;
-            _pitch = _roll = _yaw = _throttle = _brake = _gear = _camera = _restart = _airbrake = null;
+            _pitch = _roll = _yaw = _throttle = _brake = _gear = _camera = _restart = _airbrake = _flapDown = _flapUp = null;
         }
 
         void OnGear(InputAction.CallbackContext c) { if (Time.timeScale > 0f) GearToggled?.Invoke(); } // parado em menus
         void OnCamera(InputAction.CallbackContext c) { if (Time.timeScale > 0f) CameraTogglePressed?.Invoke(); } // parado em menus
         void OnRestart(InputAction.CallbackContext c) { if (Time.timeScale > 0f) RestartPressed?.Invoke(); } // parado em menus
         void OnAirbrake(InputAction.CallbackContext c) { if (Time.timeScale > 0f) AirbrakeToggled?.Invoke(); } // parado em menus
+
+        void OnFlapDown(InputAction.CallbackContext c) { if (Time.timeScale > 0f) FlapExtendPressed?.Invoke(); }
+        void OnFlapUp(InputAction.CallbackContext c) { if (Time.timeScale > 0f) FlapRetractPressed?.Invoke(); }
 
         void OnActionChange(object obj, InputActionChange change)
         {

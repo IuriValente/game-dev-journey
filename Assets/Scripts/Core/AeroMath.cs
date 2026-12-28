@@ -50,8 +50,26 @@ namespace Aviao.Flight
         /// <summary>Igual ao anterior, mas com os dados de um aviao especifico.</summary>
         public static float LiftCoefficient(float alphaDeg, AircraftSpecs s)
         {
-            return LiftCoefficient(alphaDeg, s.maxLiftCoefficient, s.stallAngleDeg);
+            if (s.flapLiftOffset == 0f) return LiftCoefficient(alphaDeg, s.maxLiftCoefficient, s.stallAngleDeg);
+            return FlappedLiftCoefficient(alphaDeg, s.maxLiftCoefficient, s.stallAngleDeg, s.flapLiftOffset);
         }
+
+        /// <summary>
+        /// Curva com flap: a mesma reta, empurrada para cima por "offset" (CL com angulo zero). Depois do estol cai
+        /// para os mesmos valores da asa limpa (a asa solta vira uma placa). Continua em todos os angulos.
+        /// </summary>
+        static float FlappedLiftCoefficient(float alphaDeg, float maxCl, float stallAngle, float offset)
+        {
+            float a = Mathf.Abs(alphaDeg);
+            if (a <= stallAngle) return offset + (maxCl - offset) / stallAngle * alphaDeg;
+            if (a > PostStallAngleDeg) return LiftCoefficient(alphaDeg, maxCl, stallAngle);
+            float peak = alphaDeg > 0f ? maxCl : 2f * offset - maxCl;
+            float end = alphaDeg > 0f ? PostStallLift : -PostStallLift;
+            return Mathf.Lerp(peak, end, (a - stallAngle) / (PostStallAngleDeg - stallAngle));
+        }
+
+        /// <summary>Angulo (graus) em que o estol ja esta completo e o CL que sobra ali.</summary>
+        const float PostStallAngleDeg = 25f, PostStallLift = 0.7f;
 
         static float LiftCoefficient(float alphaDeg, float maxCl, float stallAngle)
         {
@@ -59,7 +77,7 @@ namespace Aviao.Flight
             float sign = alphaDeg < 0f ? -1f : 1f;
             float cl;
             if (a <= stallAngle) cl = maxCl / stallAngle * a;
-            else if (a <= 25f) cl = Mathf.Lerp(maxCl, 0.7f, (a - stallAngle) / (25f - stallAngle));
+            else if (a <= PostStallAngleDeg) cl = Mathf.Lerp(maxCl, PostStallLift, (a - stallAngle) / (PostStallAngleDeg - stallAngle));
             else cl = 0.9f * Mathf.Abs(Mathf.Sin(2f * a * Mathf.Deg2Rad));
             return sign * cl;
         }

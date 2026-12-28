@@ -187,6 +187,16 @@ namespace Aviao.Camera
                 _hiddenModes.Add(r.shadowCastingMode);
                 r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
+            // detalhes pintados por cima da fuselagem (piloto visto de fora) tambem somem na cabine
+            Transform body = Target.Find("Fuselage");
+            if (body != null)
+                foreach (Renderer r in body.GetComponentsInChildren<Renderer>())
+                {
+                    if (r.name != Aviao.Voxels.PlaneDecals.OutsideOnly) continue;
+                    _hiddenParts.Add(r);
+                    _hiddenModes.Add(r.shadowCastingMode);
+                    r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                }
             // o nariz (a frente do painel) continua visivel, para a helice nao ficar solta no ar
             _nose = Aviao.Cockpit.CockpitNose.Build(Target, _eye);
         }

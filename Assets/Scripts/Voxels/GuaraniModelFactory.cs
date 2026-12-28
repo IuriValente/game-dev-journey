@@ -27,16 +27,38 @@ namespace Aviao.Voxels
         /// <summary>Constroi o aviao como filhos de parent (se for null, cria um objeto "Aviao").</summary>
         public static PlaneParts Build(Transform parent)
         {
-            return Assemble(parent, GuaraniVoxelGenerator.Generate(), DisplayName, GuaraniVoxelGenerator.VoxelSize,
+            VoxelModel model = GuaraniVoxelGenerator.Generate();
+            PlaneParts parts = Assemble(parent, model, DisplayName, GuaraniVoxelGenerator.VoxelSize,
                 GuaraniVoxelGenerator.GroundOffsetM, GuaraniVoxelGenerator.HubPosition);
+            AirbrakeVisual.AddWingSpoilers(parts, model, GuaraniVoxelGenerator.VoxelSize, 1.3f, 2.9f, -0.35f, 0.4f);
+            PlaneDecals.AddPilotAndCode(parts, model, GuaraniVoxelGenerator.VoxelSize, "G-180", new Color32(245, 246, 248, 255));
+            FlapVisual.Add(parts, model, GuaraniVoxelGenerator.VoxelSize, 0.6f, 2.3f, 0.42f);
+            Park(parts, 60f, 120f); // parada, nenhuma das 3 pas fica em pe na frente da cabine
+            return parts;
+        }
+
+        // Posicao em que a helice para (e ja nasce), para nao tapar a visao.
+        static void Park(PlaneParts parts, float restDeg, float stepDeg)
+        {
+            if (!parts.Parts.TryGetValue(GuaraniVoxelGenerator.PropellerPart, out GameObject prop)) return;
+            var spinner = prop.GetComponent<PropellerSpinner>();
+            spinner.RestAngleDeg = restDeg;
+            spinner.RestStepDeg = stepDeg;
+            prop.transform.localRotation = Quaternion.Euler(0f, 0f, -restDeg);
         }
 
         public const string CarcaraName = "Carcará X-9";
 
         public static PlaneParts BuildCarcara(Transform parent)
         {
-            return Assemble(parent, CarcaraVoxelGenerator.Generate(), CarcaraName, CarcaraVoxelGenerator.VoxelSize,
+            VoxelModel model = CarcaraVoxelGenerator.Generate();
+            PlaneParts parts = Assemble(parent, model, CarcaraName, CarcaraVoxelGenerator.VoxelSize,
                 CarcaraVoxelGenerator.GroundOffsetM, CarcaraVoxelGenerator.HubPosition);
+            Park(parts, 45f, 90f); // 4 pas: descansa em "X"
+            AirbrakeVisual.AddVentral(parts, model, CarcaraVoxelGenerator.VoxelSize, 0.7f, 0.2f, 0.7f);
+            PlaneDecals.AddPilotAndCode(parts, model, CarcaraVoxelGenerator.VoxelSize, "X-9", new Color32(245, 246, 248, 255));
+            FlapVisual.Add(parts, model, CarcaraVoxelGenerator.VoxelSize, 0.6f, 2.3f, 0.4f);
+            return parts;
         }
 
         /// <summary>Monta qualquer modelo com as mesmas partes (malha, colisores e helice).</summary>

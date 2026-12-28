@@ -10,7 +10,7 @@ namespace Aviao.Gameplay
     /// Cada cor vira uma malha por quadrado de 1 km (leve para desenhar); os colisores entram no
     /// sistema de colisao por proximidade (ProximityColliders), que procura "Arvores (colisao)".
     /// </summary>
-    public class SceneryExtras : MonoBehaviour
+    public partial class SceneryExtras : MonoBehaviour
     {
         const float Chunk = 1000f;
 
@@ -49,9 +49,12 @@ namespace Aviao.Gameplay
 
             Houses(wall, roof);          // primeiro: as arvores desviam delas
             Airfield(metal, roof, wall, orange);
+            Farms(trunk);                // antes das arvores, que desviam das fazendas
             Trees(trunk, leaves, pine);
             Bushes(leaves);
             Hay(hay);
+            Hills(trunk, pine);
+            ApproachPines(trunk, pine);
             Flush(root);
         }
 
@@ -75,7 +78,7 @@ namespace Aviao.Gameplay
                 bool near = group % 2 == 0;
                 float cx = near ? Range(90f, 500f) * (_rng.Next(2) == 0 ? -1f : 1f) : Range(-2000f, 2000f);
                 float cz = near ? Range(-2400f, 1400f) : Range(-3600f, 3200f);
-                bool pines = _rng.Next(4) == 0;
+                bool pines = _rng.Next(3) != 0; // a maioria e pinheiro, como na imagem conceito
                 Material tone = leaves[_rng.Next(leaves.Length)];
                 int count = _rng.Next(4, 12);
                 for (int i = 0; i < count; i++)
@@ -85,8 +88,7 @@ namespace Aviao.Gameplay
                     float s = Range(0.7f, 1.6f);
                     Box(trunk, x, 1.5f * s, z, 0.9f * s, 3f * s, 0.9f * s);
                     if (pines)
-                        for (int k = 0; k < 4; k++)
-                            Box(pine, x, (3.2f + k * 1.8f) * s, z, (4.4f - k) * s, 1.8f * s, (4.4f - k) * s);
+                        PineCrown(pine, x, z, s);
                     else
                     {
                         Box(tone, x, 4.5f * s, z, 5f * s, 3f * s, 5f * s);
@@ -103,6 +105,8 @@ namespace Aviao.Gameplay
             {
                 float x = Range(-700f, 700f), z = Range(-2800f, 1600f);
                 if (Mathf.Abs(x) < 24f || !Clear(x, z) && Mathf.Abs(x) > 75f) continue; // perto da pista so arbusto baixo
+                var fase = FaseDirector.Current;
+                if (fase != null && fase.hasAlternate && Mathf.Abs(x - fase.alternateCenterX) < fase.alternateHalfWidth + 2f) continue;
                 float s = Range(0.6f, 1.6f);
                 Material m = leaves[_rng.Next(leaves.Length)];
                 Box(m, x, 0.4f * s, z, 1.8f * s, 0.8f * s, 1.6f * s);

@@ -17,7 +17,7 @@ namespace Aviao.Data
         public const int Count = 3;
 
         /// <summary>Nomes mostrados no jogo (originais, sem marcas).</summary>
-        public static readonly string[] DisplayNames = { "Guarani G-180", "Monomotor de asa alta", "Carcará X-9" };
+        public static readonly string[] DisplayNames = { "Guarani G-180", "Alvorada A-160", "Carcará X-9" };
 
         /// <summary>Nome do aviao do indice (indices fora da faixa viram o mais proximo).</summary>
         public static string DisplayName(int model)
@@ -56,11 +56,22 @@ namespace Aviao.Data
             s.vrefKmh = 119f;  // EST.
             s.approachSpeedKmh = 130f;
             s.bestGlideSpeedKmh = 131f;
+            s.airbrakeDragIncrement = 0.18f;  // escolha de jogo (mais forte que o valor de catalogo, 0,07)
+
+            // Flaps: alavanca MANUAL entre os bancos (rapida: o aviao "pula"), 4 posicoes, um limite so de velocidade.
+            // Angulos, 102 KIAS: MAN. CL e arrasto: ficha 6.2 (o CL 2,0 vem do estol de 45 KIAS). Angulo de estol e trimagem: EST.
+            s.flaps = new[]
+            {
+                new FlapStage(10f, 1.75f, 0.008f, 0.5f, -0.3f, 189f),
+                new FlapStage(25f, 1.90f, 0.025f, 1.2f, -0.9f, 189f),
+                new FlapStage(40f, 2.00f, 0.055f, 2.0f, -1.7f, 189f),
+            };
+            s.flapTravelSeconds = 1.5f;       // EST. (puxada de mao)
             return s;
         }
 
         // ------------------------------------------------------------------------------------------------
-        // 1) Monomotor de asa alta. Referencia da classe: Cessna 172S Skyhawk (Textron Aviation).
+        // 1) Alvorada A-160 (asa alta). Referencia da classe: Cessna 172S Skyhawk (Textron Aviation).
         //    FAB = site do fabricante (cessna.txtav.com); POH = manual 172S; EST. = estimativa.
         // ------------------------------------------------------------------------------------------------
         static AircraftSpecs CreateHighWing()
@@ -117,9 +128,20 @@ namespace Aviao.Data
             s.spinAlphaDeg = 35f;
             s.spinRudderPower = 2.0f;
 
-            // Freio aereo (o aviao real NAO tem; escolha de jogo, mesma regra do Guarani: ~dobra a descida)
-            s.airbrakeDragIncrement = 0.10f;
+            // Freio aereo (o aviao real NAO tem; escolha de jogo: bem forte, para sentir na mao)
+            s.airbrakeDragIncrement = 0.18f;
             s.airbrakeLiftFactor = 0.97f;
+
+            // Flaps: ELETRICOS (devagar), grandes. O 1o estagio pode baixar rapido (110 KIAS); 20 e 30 so abaixo de 85 KIAS.
+            // Angulos e limites: POH. CL: CALC dos estois do POH a 1.157 kg (53 limpo, 50 com 10, 48 KCAS com 30; 20 = 49, interpolado).
+            // Arrasto, angulo de estol, trimagem e tempo: EST.
+            s.flaps = new[]
+            {
+                new FlapStage(10f, 1.73f, 0.012f, 0.5f, -1.6f, 204f),
+                new FlapStage(20f, 1.80f, 0.035f, 1.2f, -2.6f, 157f),
+                new FlapStage(30f, 1.88f, 0.065f, 2.0f, -3.4f, 157f),
+            };
+            s.flapTravelSeconds = 7f;
 
             // Rodas e efeito solo
             s.retractableGear = false;        // FAB: trem fixo
@@ -136,7 +158,7 @@ namespace Aviao.Data
             s.vnoKmh = 239f;   // POH 129 KIAS
             s.vneKmh = 302f;   // FAB 163 KIAS
             s.vrefKmh = 120f;  // POH ~65 KIAS (aproximacao normal)
-            s.approachSpeedKmh = 125f;   // EST. ~1,3 x estol limpo no peso do jogo (o jogo nao tem flaps)
+            s.approachSpeedKmh = 125f;   // EST. ~1,3 x estol limpo no peso do jogo sem flaps
             s.bestGlideSpeedKmh = 120f;  // CALC: 68 KIAS corrigido para 1.050 kg
             return s;
         }
@@ -206,9 +228,14 @@ namespace Aviao.Data
             s.spinRudderPower = 1.0f;
 
             // Freio aereo ventral (o aviao real tem; numeros EST.)
-            s.airbrakeDragIncrement = 0.035f;
+            s.airbrakeDragIncrement = 0.10f;
             s.airbrakeLiftFactor = 0.99f;
             s.airbrakeDeployTime = 1.0f;
+
+            // Flaps: eletricos de DUAS posicoes (recolhido ou baixado: ENSAIO), sem meio-termo. CL: CALC do estol de pouso do
+            // ENSAIO (84 kt x 94 kt limpo). Angulo do flap, arrasto, limite (150 kt, comum em treinadores turboelice) e tempo: EST.
+            s.flaps = new[] { new FlapStage(35f, 1.79f, 0.055f, 2.0f, -2.1f, 278f) };
+            s.flapTravelSeconds = 5f;
 
             // Rodas e efeito solo
             s.retractableGear = true;         // FAB
@@ -225,7 +252,7 @@ namespace Aviao.Data
             s.vyKmh = 259f;    // ENSAIO: subida a 140 kt
             s.vneKmh = 593f;   // FAB 320 KIAS (velocidade maxima de operacao)
             s.vrefKmh = 185f;  // ENSAIO: 100 kt na cabeceira (com flaps)
-            s.approachSpeedKmh = 225f;   // EST. ~1,3 x estol limpo (o jogo nao tem flaps)
+            s.approachSpeedKmh = 225f;   // EST. ~1,3 x estol limpo sem flaps
             s.bestGlideSpeedKmh = 268f;  // CALC (ver docs/fisica-voo.md)
             return s;
         }

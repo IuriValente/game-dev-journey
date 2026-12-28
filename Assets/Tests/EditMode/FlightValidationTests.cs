@@ -93,16 +93,16 @@ namespace Aviao.Tests
 
         // ---------------- Freio aereo ----------------
 
-        [Test] public void Airbrake_RoughlyDoublesGlideSinkRate()
+        [Test] public void Airbrake_StronglyIncreasesGlideSinkRate()
         {
-            var clean = new FlightSim2D(Guarani(), 40f, 1500f) { EngineFailed = true };
-            var brake = new FlightSim2D(Guarani(), 40f, 1500f) { EngineFailed = true, Airbrake = 1f };
+            var clean = new FlightSim2D(Aviao.Data.AircraftCatalog.Create(Aviao.Data.AircraftCatalog.Guarani), 40f, 1500f) { EngineFailed = true };
+            var brake = new FlightSim2D(Aviao.Data.AircraftCatalog.Create(Aviao.Data.AircraftCatalog.Guarani), 40f, 1500f) { EngineFailed = true, Airbrake = 1f };
             clean.Run(60f, Dt, 0f); brake.Run(60f, Dt, 0f);
             float h0c = clean.H, h0b = brake.H;
             clean.Run(20f, Dt, 0f); brake.Run(20f, Dt, 0f);
             float ratio = (h0b - brake.H) / (h0c - clean.H);
-            // Fabricante de freios aereos para monomotores: "dobra a razao de descida". Tolerancia 25% (dado de catalogo).
-            AssertWithin(2f, ratio, 0.25f, "descida com freio / sem freio");
+            // Catalogo de freio aereo real: "dobra a razao de descida". O dono pediu um efeito maior (escolha de jogo).
+            Assert.That(ratio, Is.InRange(2.7f, 3.7f), "descida com freio / sem freio");
         }
 
         [Test] public void Airbrake_RaisesStallSpeedOnlySlightly()

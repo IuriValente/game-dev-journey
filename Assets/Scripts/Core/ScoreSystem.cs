@@ -103,6 +103,7 @@ namespace Aviao.Scoring
                 case PenaltyType.RunwayOverrun: points = _rules.runwayOverrunPoints; break;
                 case PenaltyType.LeftRunwaySide: points = _rules.leftRunwaySidePoints; break;
                 case PenaltyType.OffRunway: points = _rules.offRunwayPoints; break;
+                case PenaltyType.AlternateArea: points = _rules.alternateAreaPoints; break;
                 default: return false;
             }
             int before = _score;
@@ -129,6 +130,7 @@ namespace Aviao.Scoring
                 case PenaltyType.RunwayOverrun: return "Passou do fim da pista";
                 case PenaltyType.LeftRunwaySide: return "Saiu pela lateral da pista";
                 case PenaltyType.OffRunway: return "Pousou fora da pista";
+                case PenaltyType.AlternateArea: return "Pousou na área alternativa";
                 default: return tipo.ToString();
             }
         }

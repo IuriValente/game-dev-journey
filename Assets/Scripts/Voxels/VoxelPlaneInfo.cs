@@ -10,7 +10,7 @@ namespace Aviao.Voxels
     /// </summary>
     public class VoxelPlaneInfo : MonoBehaviour
     {
-        public string DisplayName = "Monomotor do prototipo";
+        public string DisplayName = "Alvorada A-160";
         [Tooltip("Tamanho do voxel (m) deste aviao")]
         public float VoxelSizeM = 0.12f;
         [Tooltip("Altura (m, relativa ao Aviao) da parte de baixo das rodas; negativa")]

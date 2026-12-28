@@ -24,7 +24,7 @@ namespace Aviao.Cockpit
         static readonly Color32 Forro = new Color32(214, 204, 184, 255);
         static readonly Color32 Couro = new Color32(176, 132, 90, 255);
         static readonly Color32 CouroEscuro = new Color32(120, 84, 56, 255);
-        static readonly Color32 Verde = new Color32(16, 86, 60, 255);
+        static readonly Color32 Verde = new Color32(32, 146, 88, 255);
         static readonly Color32 Laranja = new Color32(226, 92, 38, 255);
         static readonly Color32 Grafite = new Color32(58, 64, 70, 255);
         static readonly Color32 Painel = new Color32(52, 56, 62, 255);
@@ -47,8 +47,8 @@ namespace Aviao.Cockpit
             Casco(model);
             PainelFrontal(model);
             Bancos(model);
-            UmManche(model, Manche, YokePivot.x);
-            UmManche(model, Manche2, 0.42f);
+            UmManche(model, Manche, YokePivot.x, 0.30f, 0.12f);
+            UmManche(model, Manche2, 0.42f, 0.24f, -0.02f); // o do copiloto fica abaixo da tela: a ponta dele se misturava com a sua
             // manete de potencia (preta): punho na frente e haste dentro da fenda
             Box(model, Manete, Preto, ThrottleSlotX - 0.02f, -0.04f, 1.08f, ThrottleSlotX + 0.02f, 0.00f, 1.12f);
             Box(model, Manete, Metal, ThrottleSlotX - 0.02f, -0.04f, 1.12f, ThrottleSlotX + 0.02f, 0.00f, 1.20f);
@@ -71,6 +71,7 @@ namespace Aviao.Cockpit
             var ins = root.AddComponent<CockpitInstruments>();
             ins.Yoke = yoke.transform;
             ins.Yoke2 = yoke2.transform;
+            ins.YokeRollDeg = 3f; // volante largo e na beira da tela: girando muito, uma ponta parecia outra peca
             ins.ThrottleKnob = thr.transform; // o trem e fixo: nao ha alavanca
             ins.Initialize();
             return root;
@@ -160,16 +161,18 @@ namespace Aviao.Cockpit
             Faixa(m, CouroEscuro, -0.40f, -0.32f, -0.04f, -0.28f, 0.04f);
         }
 
-        // manche tipo "chifre de boi" (volante em U)
-        static void UmManche(VoxelModel m, string part, float x)
+        // manche tipo "chifre de boi" (volante em U). meia = metade da largura; topo = altura das pontas.
+        // No do piloto as duas pontas ficam altas e abertas: assim aparecem sempre as duas, nos cantos,
+        // sem tapar os relogios (com pontas baixas, na beira da tela, so uma aparecia ao virar).
+        static void UmManche(VoxelModel m, string part, float x, float meia, float topo)
         {
-            // baixo e largo: as pontas passam dos lados dos relogios sem tapar
+            float punho = topo - 0.04f, braco = meia - 0.04f;
             Box(m, part, Metal, x - 0.02f, -0.24f, 1.00f, x + 0.02f, -0.08f, 1.04f);
-            Box(m, part, Preto, x - 0.24f, -0.08f, 1.00f, x + 0.24f, -0.04f, 1.04f);
-            Box(m, part, Preto, x - 0.24f, -0.04f, 1.00f, x - 0.20f, 0.04f, 1.04f);
-            Box(m, part, Preto, x + 0.20f, -0.04f, 1.00f, x + 0.24f, 0.04f, 1.04f);
-            Box(m, part, Claro, x - 0.24f, 0.00f, 1.00f, x - 0.20f, 0.04f, 1.04f);
-            Box(m, part, Claro, x + 0.20f, 0.00f, 1.00f, x + 0.24f, 0.04f, 1.04f);
+            Box(m, part, Preto, x - meia, -0.08f, 1.00f, x + meia, -0.04f, 1.04f);
+            Box(m, part, Preto, x - meia, -0.04f, 1.00f, x - braco, topo, 1.04f);
+            Box(m, part, Preto, x + braco, -0.04f, 1.00f, x + meia, topo, 1.04f);
+            Box(m, part, Claro, x - meia, punho, 1.00f, x - braco, topo, 1.04f);
+            Box(m, part, Claro, x + braco, punho, 1.00f, x + meia, topo, 1.04f);
         }
     }
 }

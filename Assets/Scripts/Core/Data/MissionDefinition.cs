@@ -31,6 +31,8 @@ namespace Aviao.Data
         [Header("Pista e pouso")]
         public RunwaySpec runway = new RunwaySpec();
         public LandingTolerances landing = new LandingTolerances();
+        [Tooltip("Area alternativa de pouso (desligada por padrao).")]
+        public AlternateArea alternate = new AlternateArea();
 
         /// <summary>Rotacao inicial como Quaternion.</summary>
         public Quaternion StartRotation { get { return Quaternion.Euler(startEulerAngles); } }
@@ -41,6 +43,7 @@ namespace Aviao.Data
             if (failure == null) failure = new FailureSpec();
             if (runway == null) runway = new RunwaySpec();
             if (landing == null) landing = new LandingTolerances();
+            if (alternate == null) alternate = new AlternateArea();
             failure.Sanitize();
             runway.Sanitize();
             landing.Sanitize();

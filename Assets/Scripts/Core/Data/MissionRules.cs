@@ -35,6 +35,23 @@ namespace Aviao.Data
         }
     }
 
+    /// <summary>Faixa de terra onde da para pousar quando a pista nao e alcancada (C# puro).</summary>
+    [Serializable]
+    public class AlternateArea
+    {
+        public bool enabled;
+        public float centerX = 50f;
+        public float halfWidth = 15f;
+        public float startZ = -450f;
+        public float endZ = 450f;
+
+        /// <summary>Verdadeiro se o ponto (x, z) esta na area (sempre falso se desligada).</summary>
+        public bool Contains(float x, float z)
+        {
+            return enabled && Mathf.Abs(x - centerX) <= halfWidth && z >= startZ && z <= endZ;
+        }
+    }
+
     /// <summary>Tolerancias de pouso e de manobra (C# puro).</summary>
     [Serializable]
     public class LandingTolerances

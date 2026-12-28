@@ -11,7 +11,7 @@ namespace Aviao.Tests
     /// </summary>
     public class FlightSim2D
     {
-        public readonly AircraftSpecs S;
+        public AircraftSpecs S;   // trocar durante o voo = mexer nos flaps (FlapSystem.Specs)
         public float X, H, Vx, Vh;      // posicao e velocidade em relacao ao chao (m, m/s)
         public float Theta, Q;          // arfagem (rad, + nariz acima) e taxa (rad/s, + nariz subindo)
         public float WindX, WindH;      // vento (m/s), para onde sopra; +X = mesmo sentido do voo

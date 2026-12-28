@@ -9,6 +9,7 @@ namespace Aviao.Scoring
         LittleRunwayLeft,
         RunwayOverrun,
         LeftRunwaySide,
-        OffRunway
+        OffRunway,
+        AlternateArea
     }
 }

@@ -67,6 +67,7 @@ Arte fica documentada em `docs/arte/`.
 - Antes de instalar pacotes/plugins: verificar se são oficiais, mantidos e com licença compatível (avisar se GPL/AGPL).
 - Se houver online/servidor: nunca confiar no cliente (validar tudo no servidor), anti-cheat básico, LGPD (coletar o mínimo de dados).
 - Toda funcionalidade nova precisa de pelo menos um teste ou um roteiro de teste manual.
+- Capturas de tela: só quando houver mudança visual/de UI ou bug de câmera; máximo de 1–2 prints por tarefa (apenas da câmera/aba Game da Unity, nunca do desktop inteiro). Salvar somente em `Temp/claude-shots/` (fora de `Assets/` e do Git) e apagar ao concluir a verificação.
 - **Documentar tudo:** toda tarefa concluída (por qualquer agente) ganha uma entrada em `docs/diario.md`, em linguagem simples.
 - Registrar decisões importantes em `docs/decisoes.md`.
 - Manter `docs/03-roadmap.md` e o "Status atual" deste arquivo atualizados.

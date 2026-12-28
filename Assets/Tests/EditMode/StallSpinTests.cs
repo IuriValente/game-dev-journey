@@ -12,6 +12,8 @@ namespace Aviao.Tests
     ///  - Soltar: solta tudo (manche, leme) e espera.
     ///  - Procedimento: leme todo CONTRA o giro e manche a frente ate o giro parar; leme neutro; puxar com suavidade.
     ///  - Puxar cedo: igual, mas puxa o manche todo assim que o giro para (antes de ganhar velocidade).
+    /// Protecao de estol (ajuda, ver StallLimiterTests): por padrao a ENTRADA e feita com ela desligada, para medir
+    /// sempre o mesmo parafuso de referencia, e a SAIDA com ela ligada, como no jogo. entryAid = true = tudo como no jogo.
     /// Ordem de dificuldade pedida pelo dono: asa alta (mais perdoador) &lt; Guarani &lt; Carcara (mais traicoeiro).
     /// </summary>
     public class StallSpinTests
@@ -38,9 +40,17 @@ namespace Aviao.Tests
 
         static AircraftSpecs Spec(int model) { return AircraftCatalog.Create(model); }
 
-        static Result Episode(AircraftSpecs s, Action action, float seconds = 60f)
+        static Result Episode(AircraftSpecs s, Action action, float seconds = 60f, bool entryAid = false, bool exitAid = true, bool fullFlaps = false, bool retract = true)
         {
-            var sim = new FlightSim3D(s, s.TrimSpeedMs, StartHeightM) { Throttle = 0f };
+            s.stallLimiterStrength = entryAid ? 1f : 0f;
+            FlapSystem flaps = null;
+            if (fullFlaps)
+            {
+                flaps = new FlapSystem(s);
+                while (flaps.Extend()) { }
+                flaps.Step(100f, 0f); // ja comeca todo baixado
+            }
+            var sim = new FlightSim3D(s, fullFlaps ? flaps.Specs.TrimSpeedMs : s.TrimSpeedMs, StartHeightM) { Throttle = 0f };
             var r = new Result { finite = true };
             float tStall = -1f, tAction = -1f, tStop = -1f, hAction = 0f, minH = float.MaxValue;
             while (sim.Time < seconds)
@@ -51,7 +61,7 @@ namespace Aviao.Tests
                 else if (sim.Time < tStall + 0.5f + EntrySeconds) { p = 1f; y = -1f; }        // + leme esquerdo
                 else
                 {
-                    if (tAction < 0f) { tAction = sim.Time; hAction = sim.Pos.y; }
+                    if (tAction < 0f) { tAction = sim.Time; hAction = sim.Pos.y; s.stallLimiterStrength = exitAid ? 1f : 0f; if (fullFlaps && retract) while (flaps.Retract()) { } }
                     if (tStop < 0f && Mathf.Abs(sim.YawRateWorld) < StoppedRateRad) tStop = sim.Time;
                     switch (action)
                     {
@@ -68,6 +78,7 @@ namespace Aviao.Tests
                             break;
                     }
                 }
+                if (fullFlaps) { flaps.Step(Dt, sim.Airspeed); sim.S = flaps.Specs; }
                 sim.Step(Dt, p, 0f, y);
                 if (float.IsNaN(sim.Pos.y) || float.IsNaN(sim.Vel.x) || float.IsInfinity(sim.AngVel.x)) { r.finite = false; break; }
                 if (tAction < 0f) { r.maxSpinFraction = Mathf.Max(r.maxSpinFraction, sim.SpinFraction); continue; }
@@ -100,10 +111,22 @@ namespace Aviao.Tests
         {
             for (int i = 0; i < AircraftCatalog.Count; i++)
             {
-                Result r = Episode(Spec(i), Action.HoldProSpin, 30f);
+                Result r = Episode(Spec(i), Action.HoldProSpin, 30f, true); // como no jogo
                 Assert.IsTrue(r.finite, Name(i) + ": nada de NaN");
                 Assert.Greater(r.maxSpinFraction, 0.5f, Name(i) + ": manche atras + leme todo = parafuso");
                 Assert.Greater(r.heightLossM, 300f, Name(i) + ": girando, o aviao despenca");
+            }
+        }
+
+        [Test] public void SpinWithFullFlaps_RecoversWithTheProcedure_AfterRaisingThem()
+        {
+            // Como nos manuais: parafuso com flap e proibido; se acontecer, o procedimento comeca recolhendo os flaps.
+            for (int i = 0; i < AircraftCatalog.Count; i++)
+            {
+                Result r = Episode(Spec(i), Action.Procedure, 60f, false, true, true);
+                TestContext.Out.WriteLine(Name(i) + " recolhendo os flaps: " + Describe(r));
+                TestContext.Out.WriteLine(Name(i) + " sem recolher: " + Describe(Episode(Spec(i), Action.Procedure, 60f, false, true, true, false)));
+                Assert.IsTrue(r.finite && r.stopped && r.leveled, Name(i) + ": " + Describe(r));
             }
         }
 
@@ -147,9 +170,10 @@ namespace Aviao.Tests
 
         [Test] public void CorrectProcedure_RecoversEveryAircraft()
         {
+            foreach (bool entryAid in new[] { false, true })
             for (int i = 0; i < AircraftCatalog.Count; i++)
             {
-                Result r = Episode(Spec(i), Action.Procedure);
+                Result r = Episode(Spec(i), Action.Procedure, 60f, entryAid);
                 Assert.IsTrue(r.finite);
                 Assert.IsTrue(r.stopped, Name(i) + ": leme contra + manche a frente para o giro: " + Describe(r));
                 Assert.IsTrue(r.leveled, Name(i) + ": depois, puxando com suavidade, volta a voar: " + Describe(r));
@@ -180,11 +204,18 @@ namespace Aviao.Tests
         {
             foreach (int i in new[] { AircraftCatalog.Guarani, AircraftCatalog.Carcara })
             {
-                Result early = Episode(Spec(i), Action.EarlyPull);
-                Result proc = Episode(Spec(i), Action.Procedure);
+                // A fisica (sem a ajuda) continua castigando nos dois avioes.
+                Result early = Episode(Spec(i), Action.EarlyPull, 60f, false, false);
+                Result proc = Episode(Spec(i), Action.Procedure, 60f, false, false);
                 Assert.Greater(early.secondaryStall, 0.5f, Name(i) + ": puxar tudo sem velocidade estola de novo: " + Describe(early));
                 Assert.Greater(early.heightLossM, proc.heightLossM, Name(i) + ": e perde mais altura que o procedimento certo");
             }
+            // No jogo (com a ajuda) depende da velocidade ao sair do giro: o Carcara sai a ~1,0 x Vs e estola de novo;
+            // o Guarani sai a ~1,5 x Vs, rapido, e puxar tudo ja nao estola (pedido do dono em 2026-12-22).
+            Result slow = Episode(Spec(AircraftCatalog.Carcara), Action.EarlyPull, 60f, true);
+            Result fast = Episode(Spec(AircraftCatalog.Guarani), Action.EarlyPull, 60f, true);
+            Assert.Greater(slow.secondaryStall, 0.5f, "Carcara, devagar: " + Describe(slow));
+            Assert.AreEqual(0f, fast.secondaryStall, 1e-6f, "Guarani, rapido: " + Describe(fast));
         }
 
         // ---------------- Voo normal nao muda ----------------

@@ -44,8 +44,8 @@ namespace Aviao.Cockpit
         static readonly Color32 Sill = new Color32(112, 118, 126, 255);
         static readonly Color32 Frame = new Color32(30, 33, 38, 255);
         static readonly Color32 Roof = new Color32(176, 180, 188, 255);
-        static readonly Color32 Blue = new Color32(24, 48, 110, 255);
-        static readonly Color32 Yellow = new Color32(245, 190, 30, 255);
+        static readonly Color32 Blue = new Color32(214, 58, 40, 255);    // friso vermelho do Alvorada
+        static readonly Color32 Yellow = new Color32(236, 238, 240, 255); // friso branco
         static readonly Color32 PanelC = new Color32(36, 38, 44, 255);
         static readonly Color32 Black = new Color32(8, 9, 11, 255);
         static readonly Color32 Lip = new Color32(20, 22, 26, 255);
@@ -174,10 +174,10 @@ namespace Aviao.Cockpit
             const string P = PYoke;
             Box(m, P, Metal, -0.16f, -0.20f, 1.00f, -0.12f, 0.00f, 1.04f);
             Box(m, P, YokeDark, -0.36f, 0.00f, 1.00f, 0.08f, 0.04f, 1.04f);
-            Box(m, P, YokeDark, -0.36f, 0.04f, 1.00f, -0.32f, 0.12f, 1.04f);
-            Box(m, P, YokeDark, 0.04f, 0.04f, 1.00f, 0.08f, 0.12f, 1.04f);
-            Box(m, P, Grip, -0.36f, 0.08f, 1.00f, -0.32f, 0.12f, 1.04f);
-            Box(m, P, Grip, 0.04f, 0.08f, 1.00f, 0.08f, 0.12f, 1.04f);
+            Box(m, P, YokeDark, -0.36f, 0.04f, 1.00f, -0.32f, 0.08f, 1.04f);
+            Box(m, P, YokeDark, 0.04f, 0.04f, 1.00f, 0.08f, 0.08f, 1.04f);
+            Box(m, P, Grip, -0.36f, 0.04f, 1.00f, -0.32f, 0.08f, 1.04f);
+            Box(m, P, Grip, 0.04f, 0.04f, 1.00f, 0.08f, 0.08f, 1.04f);
         }
 
         // Manete de potencia (vermelha) e alavanca do trem (branca): um cubo na frente + haste dentro da fenda.

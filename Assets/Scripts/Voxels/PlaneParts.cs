@@ -36,7 +36,7 @@ namespace Aviao.Voxels
         public float GroundOffsetM = GroundOffset;
 
         /// <summary>Nome para mostrar (ex.: "Guarani G-180").</summary>
-        public string DisplayName = "Monomotor do prototipo";
+        public string DisplayName = "Alvorada A-160";
 
         /// <summary>Helice (filha de Engine), se o modelo tiver uma.</summary>
         public GameObject Propeller;

@@ -74,7 +74,7 @@ namespace Aviao.Tests
             // Efeito solo agora e usado no voo: 1 = formula de McCormick completa.
             Assert.AreEqual(1f, s.groundEffectStrength);
             Assert.AreEqual(1f, s.windmillDragMultiplier);
-            Assert.AreEqual(0, s.flapMaxLiftCoefficients.Length);
+            Assert.AreEqual(0, s.flaps.Length);
             Assert.AreEqual(0f, s.oswaldEfficiency);
         }
 

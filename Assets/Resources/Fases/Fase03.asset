@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4c92f1e669360342893719640274eb4, type: 3}
+  m_Name: Fase03
+  m_EditorClassIdentifier: Aviao.Core::Aviao.Data.FaseConfig
+  order: 3
+  id: fase-3
+  displayName: Pista curta
+  description: "Pista curta e um pouco de vento. H\xE1 uma faixa de terra ao lado."
+  aircraftModel: 1
+  startAltitude: 250
+  startZ: -2600
+  startSpeedKmh: 140
+  startThrottle: 0.4
+  failureSeconds: 8
+  runwayCenterZ: 0
+  runwayLength: 700
+  runwayHalfWidth: 15
+  hasAlternate: 1
+  alternateCenterX: 50
+  alternateCenterZ: 0
+  alternateLength: 900
+  alternateHalfWidth: 15
+  windMs: 3.5
+  passScore: 6000

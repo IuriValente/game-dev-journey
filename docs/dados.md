@@ -26,7 +26,7 @@ Se você **não** ligar nada, o jogo usa os valores padrão (iguais aos do prot�
 - **3 estrelas mais difíceis:** em `Pontuacao`, `Three Stars` = 9500.
 
 ## Campos "preparados" do avião
-O arquivo do avião já tem campos para os dados reais do Guarani (corda, alongamento, Oswald, CL com flaps, V-speeds, efeito solo, hélice em molinete). Eles ainda **não mexem no voo** (valores neutros). A calibração será um passo separado.
+O arquivo do avião já tem campos para os dados reais do Guarani (corda, alongamento, Oswald, V-speeds). Flaps, efeito solo e hélice em molinete já valem no voo. A lista `flaps` nasce vazia (avião sem flaps); os três aviões do jogo já a preenchem em `AircraftCatalog.cs`.
 
 ## Salvamento
 O jogo grava `save.json` em `Application.persistentDataPath` (no Windows: `%USERPROFILE%\AppData\LocalLow\<empresa>\<jogo>\`). Junto ficam `save.json.bak` (cópia de segurança). Para zerar o progresso, apague esses arquivos com o jogo fechado.

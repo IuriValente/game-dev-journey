@@ -21,6 +21,8 @@ namespace Aviao.Data
         public int runwayOverrunPoints = 2000;
         public int leftRunwaySidePoints = 1000;
         public int offRunwayPoints = 2500;
+        [UnityEngine.Tooltip("Pousar na area alternativa da fase (no lugar de 'fora da pista').")]
+        public int alternateAreaPoints = 1000;
         public int threeStars = 9000;
         public int twoStars = 7000;
         public int oneStar = 5000;
@@ -40,6 +42,7 @@ namespace Aviao.Data
             littleRunwayLeftPoints = Math.Max(0, littleRunwayLeftPoints);
             runwayOverrunPoints = Math.Max(0, runwayOverrunPoints);
             leftRunwaySidePoints = Math.Max(0, leftRunwaySidePoints);
+            alternateAreaPoints = Math.Max(0, alternateAreaPoints);
             oneStar = Math.Max(0, oneStar);
             twoStars = Math.Max(oneStar, twoStars);
             threeStars = Math.Max(twoStars, threeStars);

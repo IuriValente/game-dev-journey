@@ -93,6 +93,17 @@ namespace Aviao.Tests
             return x;
         }
 
+        [Test] public void GameBrakeBoost_ShortensLandingRoll_OnAllPlanes()
+        {
+            for (int i = 0; i < AircraftCatalog.Count; i++)
+            {
+                var s = Spec(i);
+                float manual = LandingRoll(s, s.StallSpeedMs);
+                s.brakeFrictionCoefficient *= s.brakeGameBoost; // a mesma conta que o AircraftController faz
+                Assert.Less(LandingRoll(s, s.StallSpeedMs), manual * 0.8f, "aviao " + i);
+            }
+        }
+
         static float SteadyRoll(AircraftSpecs s, float v)
         {
             float wz = 0f;

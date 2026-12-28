@@ -34,7 +34,8 @@ namespace Aviao.Flight
     ///
     /// Como um aviao de verdade (resumo; detalhes em docs/fisica-voo.md):
     /// - Profundor pede ANGULO DE ATAQUE (nao giro): solto, o nariz volta ao angulo de trimagem.
-    ///   Puxar tudo pede mais que o angulo de estol: segurar estola o aviao.
+    ///   Devagar, puxar tudo pede mais que o angulo de estol: segurar estola o aviao. Rapido, a protecao de
+    ///   estol (ajuda ao jogador, StallLimiter) para o manche um pouco antes do estol.
     ///   A "mola" cresce com V^2 (pressao dinamica) e o amortecimento com V: mole em baixa velocidade.
     /// - Aileron pede TAXA DE ROLAGEM proporcional a velocidade (25 a 30 graus/s a 100 kt na ficha).
     ///   Nao ha nivelamento automatico: so o diedro, quando o aviao derrapa.
@@ -68,6 +69,31 @@ namespace Aviao.Flight
             pitchIn = Mathf.Clamp(pitchIn, -1f, 1f);
             float span = pitchIn >= 0f ? s.stickMaxAlphaDeg - s.trimAngleDeg : s.trimAngleDeg - s.stickMinAlphaDeg;
             return s.trimAngleDeg + pitchIn * span * TailAuthority(tail);
+        }
+
+        /// <summary>
+        /// Protecao de estol (ajuda ao jogador): 0 = desligada (perto da velocidade de estol), 1 = inteira
+        /// (rapido). Passa de um ao outro sem degrau.
+        /// </summary>
+        public static float StallLimiter(float airspeedMs, AircraftSpecs s)
+        {
+            if (float.IsNaN(airspeedMs)) return 0f;
+            float t = Mathf.InverseLerp(s.stallLimiterOffSpeedRatio, s.stallLimiterFullSpeedRatio, airspeedMs / s.StallSpeedMs);
+            return s.stallLimiterStrength * Mathf.SmoothStep(0f, 1f, t);
+        }
+
+        /// <summary>
+        /// Igual a TargetAlphaDeg, mas rapido o pedido para antes do estol. Ate esse limite o manche responde
+        /// igual. O lado negativo nao precisa: o manche todo a frente (-6 graus) fica longe do estol negativo.
+        /// stalledSpin (0 a 1): asa ja estolada E girando. Ai a protecao sai: ela evita entrar no parafuso, mas nao
+        /// tira o aviao dele (o parafuso continua com a mesma forca, mesmo ganhando velocidade na queda).
+        /// </summary>
+        public static float LimitedTargetAlphaDeg(float pitchIn, float airspeedMs, AircraftSpecs s, float tail = 1f, float stalledSpin = 0f)
+        {
+            float target = TargetAlphaDeg(pitchIn, s, tail);
+            float limit = Mathf.Max(s.stallAngleDeg - s.stallLimiterMarginDeg, s.trimAngleDeg);
+            float max = Mathf.Lerp(Mathf.Max(s.stickMaxAlphaDeg, limit), limit, StallLimiter(airspeedMs, s) * (1f - Mathf.Clamp01(stalledSpin)));
+            return Mathf.Min(target, max);
         }
 
         /// <summary>0 = sem estol; 1 = estol completo (angulo de estol + stallDepthRangeDeg).</summary>
@@ -114,9 +140,9 @@ namespace Aviao.Flight
             return Mathf.Clamp01((Mathf.Abs(alphaDeg) - s.stallAngleDeg) / StallOnsetRangeDeg);
         }
 
-        static float SpinGate(float alphaDeg, AircraftSpecs s)
+        static float SpinGate(float alphaDeg, AircraftSpecs s, float leadDeg = SpinGateLeadDeg)
         {
-            return Mathf.Clamp01((Mathf.Abs(alphaDeg) - (s.stallAngleDeg - SpinGateLeadDeg)) / SpinGateLeadDeg);
+            return Mathf.Clamp01((Mathf.Abs(alphaDeg) - (s.stallAngleDeg - leadDeg)) / leadDeg);
         }
 
         /// <summary>Giro (rad/s) em torno da direcao do voo, no plano rolagem/guinada. + = para a esquerda.</summary>
@@ -126,13 +152,16 @@ namespace Aviao.Flight
             return angularVelocityLocal.z * Mathf.Cos(a) - angularVelocityLocal.y * Mathf.Sin(a);
         }
 
-        /// <summary>0 = sem parafuso; 1 = parafuso desenvolvido (girando perto da taxa de parafuso com o angulo alto).</summary>
-        public static float SpinFraction(float alphaDeg, Vector3 angularVelocityLocal, AircraftSpecs s)
+        /// <summary>0 = sem parafuso; 1 = parafuso desenvolvido (girando perto da taxa de parafuso com o angulo alto).
+        /// Rapido, so conta colado no estol: rolar com aileron e puxar numa curva nao e parafuso (antes contava, e
+        /// o "parafuso" falso levava o nariz para o estol). Com a asa estolada a conta e a mesma em qualquer velocidade.</summary>
+        public static float SpinFraction(float alphaDeg, Vector3 angularVelocityLocal, AircraftSpecs s, float airspeedMs = 0f)
         {
             if (float.IsNaN(alphaDeg)) return 0f;
             float omega = Mathf.Max(s.spinRateDegS * Mathf.Deg2Rad, 0.1f);
             float r = Mathf.Abs(SpinRotation(alphaDeg, angularVelocityLocal));
-            float f = Mathf.Clamp01(r / (SpinDevelopedFraction * omega)) * SpinGate(alphaDeg, s);
+            float lead = Mathf.Lerp(SpinGateLeadDeg, Mathf.Clamp(s.stallLimiterMarginDeg, 0.1f, SpinGateLeadDeg), StallLimiter(airspeedMs, s));
+            float f = Mathf.Clamp01(r / (SpinDevelopedFraction * omega)) * SpinGate(alphaDeg, s, lead);
             return float.IsNaN(f) ? 0f : f;
         }
 
@@ -161,7 +190,7 @@ namespace Aviao.Flight
             // passa a cair com o angulo: e ai que a asa "cai" e o giro se alimenta sozinho).
             bool air = aero && !st.onWheels;
             float onset = air ? StallOnset(alpha, s) : 0f;
-            float spin = air ? SpinFraction(alpha, w, s) : 0f;
+            float spin = air ? SpinFraction(alpha, w, s, v) : 0f;
             float ca = Mathf.Cos(alpha * Mathf.Deg2Rad), sa = Mathf.Sin(alpha * Mathf.Deg2Rad);
 
             float pitchIn = Mathf.Clamp(st.pitchIn, -1f, 1f);
@@ -178,7 +207,7 @@ namespace Aviao.Flight
             }
             else
             {
-                float targetAlpha = TargetAlphaDeg(pitchIn, s, tail);
+                float targetAlpha = LimitedTargetAlphaDeg(pitchIn, v, s, tail, onset * spin);
                 // Parafuso: o profundor fica "na sombra" da asa estolada e o giro (acoplamento de inercia)
                 // segura o nariz alto: o angulo pedido vai para o angulo de parafuso. Manche a frente so
                 // funciona depois que o leme contrario diminui o giro.

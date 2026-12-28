@@ -13,11 +13,11 @@ namespace Aviao.Voxels
         public const float GroundOffsetM = -1.2f;
         public static readonly Vector3 HubPosition = new Vector3(0f, 0.0f, 3.75f);
 
-        static readonly Color32 Claro = new Color32(158, 172, 188, 255);
-        static readonly Color32 Escuro = new Color32(62, 82, 112, 255);
-        static readonly Color32 Laranja = new Color32(232, 108, 36, 255);
+        static readonly Color32 Claro = new Color32(236, 238, 240, 255);
+        static readonly Color32 Escuro = new Color32(44, 92, 168, 255);
+        static readonly Color32 Laranja = new Color32(240, 112, 30, 255);
         static readonly Color32 Grafite = new Color32(46, 50, 56, 255);
-        static readonly Color32 Vidro = new Color32(36, 52, 68, 255);
+        static readonly Color32 Vidro = new Color32(62, 112, 150, 255);
         static readonly Color32 Metal = new Color32(128, 132, 140, 255);
         static readonly Color32 Branco = new Color32(234, 236, 238, 255);
 
@@ -184,15 +184,14 @@ namespace Aviao.Voxels
                             m.Set(ix, iy, 36 + k, k >= 3 ? Branco : Laranja, PlaneParts.Engine);
         }
 
-        // 4 pas em X
+        // 4 pas. Desenhadas retas (em "+") para sairem lisas; a helice gira 45 graus e descansa em "X".
         static void Propeller(VoxelModel m)
         {
             for (int iy = -13; iy <= 12; iy++)
                 for (int ix = -13; ix <= 12; ix++)
                 {
                     float x = C(ix), y = C(iy);
-                    float u = (x + y) * 0.7071f, v = (y - x) * 0.7071f;
-                    float along = Mathf.Max(Mathf.Abs(u), Mathf.Abs(v)), across = Mathf.Min(Mathf.Abs(u), Mathf.Abs(v));
+                    float along = Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)), across = Mathf.Min(Mathf.Abs(x), Mathf.Abs(y));
                     if (along < 0.2f || along > 1.2f || across > 0.11f || m.Has(ix, iy, 37)) continue;
                     m.Set(ix, iy, 37, along > 1.02f ? Laranja : Grafite, GuaraniVoxelGenerator.PropellerPart);
                 }

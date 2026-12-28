@@ -15,6 +15,103 @@ Cada entrada segue o modelo abaixo.
 
 ---
 
+## 2026-12-22 — Hélice do Alvorada, rastro de fumaça e "Pista a 0 m"
+- **Quem:** Claude, a pedido do dono (segunda gravação de teste)
+- **O que foi feito:** a hélice do Alvorada agora para inclinada (deitada, a ponta parecia uma caixa solta na cabine; corrige a entrada anterior); fumaça com blocos menores, mais numerosos e meio transparentes, em rastro contínuo; a menos de 5 m da pista a tela mostra "Sobre a pista".
+- **Como testar:** deixar o motor falhar no Alvorada, olhar a cabine e o rastro por fora, em velocidade; conferir o FPS com a fumaça. 203 testes passam; hélice e rastro conferidos em imagem.
+
+## 2026-12-22 — Campo alternativo, texto pequeno e fumaça (voo de teste)
+- **Quem:** Claude, a pedido do dono
+- **O que foi feito:** perto do chão sobre o campo de terra a tela mostra "Campo alternativo: restam N m" (antes apontava para a pista); letras pequenas maiores e com contorno; fumaça da pane virou uma nuvem cheia (mais blocos, saindo mais juntos).
+- **Como testar:** fase 3 ou 4, pousar no campo de terra e olhar o aviso; deixar o motor falhar e ver a fumaça por fora. Conferir o FPS com a fumaça ligada. 203 testes passam.
+
+## 2026-12-22 — Hélice parada na pane, igual por dentro e por fora
+- **Quem:** Claude, a pedido do dono (visto no voo de teste)
+- **O que foi feito:** com o motor em falha a hélice perde rotação e para, nas duas câmeras (antes, na cabine ela continuava como disco girando). Para parada em posição que não tapa a visão: Alvorada deitada; Guarani e Carcará com as pás para os lados. A física do arrasto não mudou.
+- **Como testar:** deixar o motor falhar e alternar a câmera (C): o estado da hélice é o mesmo. 202 testes passam; cabines conferidas em imagem.
+
+## 2026-12-22 — Tela de voo nova (etapa 4)
+- **Quem:** Claude (frontend), a pedido do dono
+- **O que foi feito:** VEL, ALT e FLAPS grandes no canto, sem caixa escura; nome do avião, "PANE NO MOTOR" e STATUS à direita; "Pista a 800 m" com seta que aponta o caminho; FPS pequeno no canto de baixo.
+- **Como testar:** voar e virar para os lados: a seta deve apontar para a pista. Sobre a pista aparece quanto ainda resta. Olhar por fora e na cabine.
+
+## 2026-12-22 — Fumaça e faíscas na pane (etapa 3)
+- **Quem:** Claude (iluminação/efeitos), a pedido do dono
+- **O que foi feito:** com o motor em falha saem blocos de fumaça (cinza claro e escuro), desviados para o lado e para cima, e faíscas de vez em quando. Dentro da cabine não aparecem.
+- **Como testar:** voar uma fase até o motor falhar, olhar por fora (C) e de dentro. As faíscas ainda não foram vistas em imagem.
+
+## 2026-12-22 — Cenário da imagem (etapa 2) e hélice do Carcará
+- **Quem:** Claude (arte), a pedido do dono
+- **O que foi feito:** morros verdes em degraus (os de longe no lugar das montanhas cinzas), pinheiros em dois tons, fazendas com celeiro, silo, plantação, cerca e trator, e uma estrada de terra ao lado da aproximação. No Carcará, as pás ficaram retas e param em "X" (antes saíam em zigue-zague); o disco da hélice ficou mais visível por fora, com um aro claro (vale para os três aviões).
+- **Como testar:** voar a fase 1 olhando para os lados; no Carcará, desligar o motor (fase 5) e parar na pista olhando da cabine; com o motor ligado, olhar a hélice de perto por fora (o disco novo ainda não foi conferido em imagem).
+
+## 2026-12-22 — Flaps: botões, tela e animação
+- **Quem:** Claude (frontend), a pedido do dono
+- **O que foi feito:** X baixa e Z recolhe um estágio (controle: direcional para baixo / para cima); o painel mostra o estágio e avisa quando está rápido demais; as asas dos três aviões mostram o flap descendo.
+- **Como testar:** em voo, abaixo de ~150 km/h no Guarani ou Alvorada, apertar X três vezes e olhar por fora; o avião sobe um pouco (empurre o manche) e voa mais devagar. Z recolhe. Ainda não foi jogado por uma pessoa.
+
+## 2026-12-22 — Flaps nos três aviões (física e lógica)
+- **Quem:** Claude (fisica-voo), a pedido do dono
+- **O que foi feito:** os três aviões ganharam flaps, que deixam voar mais devagar, descer mais íngreme e parar antes. Guarani: 3 estágios, alavanca manual rápida. Alvorada: 3 estágios, motor elétrico lento, a descida mais íngreme. Carcará: um estágio só (tudo ou nada). Rápido demais, o vento empurra o flap de volta, sem dano. Com o flap recolhido, o voo é idêntico ao de antes.
+- **Por quê:** pedido do dono; ajuda a pousar em pista curta e gasta a altura que sobra.
+- **Arquivos alterados:** `Core/FlapSystem.cs` e `Core/Data/FlapStage.cs` (novos), `AeroMath.cs`, `AircraftSpecs.cs`, `AircraftCatalog.cs`, `AircraftController.cs`, testes `FlapTests.cs` (novo), `StallSpinTests.cs`, `DataDefaultsTests.cs`, `FlightSim2D.cs`, `FlightSim3D.cs`, `docs/fisica-voo.md` (seção 8), `docs/dados.md`.
+- **Como testar:** ainda não há botão. Depois de ligar o botão: planeie com o motor parado, baixe um estágio por vez e veja o avião subir um pouco, desacelerar e descer mais íngreme.
+- **Pendências:** botões, aviso na tela e flap se mexendo no modelo; jogar para sentir (só foi testado por simulação). O Carcará sobe bastante ao baixar o flap: empurre o manche.
+
+## 2026-12-22 — Visual novo, etapa 1: aviões e luz de dia
+- **Quem:** Claude (arte), a pedido do dono, seguindo `docs/arte/referencia/conceito-visual.jpg`
+- **O que foi feito:** Alvorada branco e vermelho com montantes; Guarani e Carcará com cores mais vivas; os três com vidro azul, piloto na janela e matrícula na cauda; céu azul com nuvens em blocos grandes e sol alto (antes era fim de tarde).
+- **Por quê:** o dono quer que o jogo fique como a imagem conceito.
+- **Como testar:** escolher cada avião e olhar por fora e na cabine. Conferido em imagens e com os testes numa cópia do projeto.
+- **Falta:** cenário (árvores, celeiro, trator, morros), fumaça e faíscas, tela nova com distância até a pista, e flaps.
+
+## 2026-12-22 — Manche do Guarani: giro menor e copiloto fora da tela
+- **Quem:** Claude (frontend), a pedido do dono
+- **O que foi feito:** o volante do Guarani gira 3° (antes 8°) e o manche do copiloto ficou abaixo da tela, porque a ponta dele aparecia atrás da do piloto.
+- **Como testar:** na cabine do Guarani, virar tudo para os dois lados: só duas pontas, quase na mesma altura. Conferido em imagens numa cópia do projeto.
+
+## 2026-12-22 — Manche do Guarani simétrico
+- **Quem:** Claude (frontend), a pedido do dono
+- **O que foi feito:** as pontas do manche do piloto ficaram mais altas e abertas (0,60 m de largura); o do copiloto continua baixo.
+- **Por quê:** as pontas ficavam na beira da tela e, ao virar, uma aparecia bem mais que a outra.
+- **Como testar:** na cabine do Guarani, parado as duas pontas aparecem iguais; virando tudo, uma sobe e a outra desce, sem sumir nem tapar os relógios. Conferido em imagens numa cópia do projeto.
+
+## 2026-12-22 — Estol só em baixa velocidade
+- **Quem:** Claude (fisica-voo), a pedido do dono
+- **O que foi feito:** rápido (acima de 1,3 vez a velocidade de estol), puxar o manche todo não estola mais: ele para um pouco antes e a buzina pode tocar. Devagar, estol e parafuso continuam como antes. Também corrigi um "parafuso" falso que aparecia ao girar e puxar rápido. A força do parafuso e a ordem de dificuldade dos aviões não mudaram.
+- **Por quê:** o dono viu o Carcará entrar em parafuso entre 230 e 290 km/h. Num avião real isso acontece (estol acelerado); aqui é uma ajuda ao jogador e pode ser desligada (`stallLimiterStrength = 0`).
+- **Arquivos alterados:** `Core/HandlingModel.cs`, `Core/Data/AircraftSpecs.cs`, `Flight/AircraftController.cs`, testes `StallLimiterTests.cs` (novo), `StallSpinTests.cs` e `FlightSim3D.cs`, `docs/fisica-voo.md` (seção 7).
+- **Como testar:** no Carcará, acima de 250 km/h, puxe tudo e faça curvas fechadas: não pode aparecer "ESTOL" nem "PARAFUSO" enquanto a velocidade estiver acima de ~225 km/h. Depois, tire a potência e segure o manche atrás: abaixo disso ele estola e pode girar.
+- **Pendências:** jogar para sentir se o ponto de 1,3 está bom (só foi testado por simulação). Segurar o manche atrás faz perder velocidade, e aí o estol volta. O Carcará acima de ~520 km/h ainda pode passar de 7 g e se danificar.
+
+## 2026-12-22 — Correção dos cinco problemas achados na gravação
+- **Quem:** Claude (frontend), a pedido do dono
+- **O que foi feito:** fase 5 começa em z -3100 e 350 m (antes -4000 e 400 m, dentro das montanhas); na cabine a hélice em molinete vira disco transparente (por fora as pás continuam visíveis); manches de volante giram 8° em vez de 20° e o punho do Alvorada ficou 4 cm mais baixo; "FALHA DE MOTOR" foi para baixo do FPS e some no chão; letras maiores na tela de resultado e no Voo livre.
+- **Como testar:** voar a fase 5; na cabine, esperar a falha e virar para os lados; pousar e ver o aviso sumir. Conferido em imagens da cabine e da fase 5 numa cópia do projeto; a tela de resultado e o Voo livre não foram fotografados.
+- **Pendências:** jogar a fase 5 para ver se a nova altura e distância ficaram justas.
+
+## 2026-12-22 — Análise da gravação de teste das 5 fases
+- **Quem:** dono (voou) / Claude (analisou)
+- **O que foi feito:** análise por quadros da gravação (sem áudio). Nada foi corrigido ainda.
+- **Achados:** fase 5 começa no meio das montanhas; hélice em molinete "pisca" na cabine; punho do manche aparece de um lado só e, no Alvorada, um bloco branco cobre o velocímetro (causa provável: punho do manche); "FALHA DE MOTOR" cobre a bússola e segue piscando no chão; letra miúda na tela de resultado; chapa do freio aéreo fechada muito vermelha; fase travada não avisa nada ao apertar Enter; engasgo ao carregar a fase 5.
+- **Pendências:** o dono escolher o que corrigir.
+
+## 2026-12-22 — Menu de fases mais legível e reset protegido
+- **Quem:** Claude (frontend), a pedido do dono
+- **O que foi feito:** o HUD de voo some enquanto o menu de fases ou de avião está aberto; cartões, textos e legenda maiores, com mais contraste; "Resetar progresso" foi para o canto inferior direito e pede confirmação numa tela separada.
+- **Por quê:** o HUD atrapalhava o menu, o texto era pequeno e o reset ficava colado no "Voo livre".
+- **Arquivos alterados:** `UI/PhaseSelect.cs`, `UI/Hud.cs`.
+- **Como testar:** aperte Play (menu sem HUD); clique em "Resetar progresso das fases" e em "Cancelar"; escolha uma fase e veja o HUD voltar. Conferido em imagens 1920x1080 numa cópia do projeto.
+- **Observação:** a tecla V só é lida com o menu de fases aberto e o jogo não tem controle de flaps; nada mudou nos atalhos de voo.
+
+## 2026-12-22 — Freios mais fortes e freio aéreo animado
+- **Quem:** Claude (backend / frontend), a pedido do dono
+- **O que foi feito:** o freio das rodas agora freia 70% mais forte que o do avião real; o freio aéreo tem muito mais arrasto nos três aviões (Guarani 0,07 → 0,18; Alvorada 0,10 → 0,18; Carcará 0,035 → 0,10). Criei a chapa do freio aéreo que abre e fecha junto: em cima das asas no Guarani e no Alvorada, e na barriga no Carcará.
+- **Por quê:** o dono achou a frenagem fraca e queria sentir e ver o freio aéreo.
+- **Arquivos alterados:** `Voxels/AirbrakeVisual.cs` (novo), `GuaraniModelFactory.cs`, `PlaneModelFactory.cs`, `AircraftSpecs.cs` (`brakeGameBoost`), `AircraftCatalog.cs`, `AircraftController.cs`, testes de voo e de catálogo.
+- **Como testar:** em voo, aperte **F** (ou **L1**) e veja as chapas subirem e o avião perder velocidade ou altura mais rápido. No chão, segure **B** (ou **quadrado**). 173 testes passam; as chapas foram conferidas em imagens, não voando.
+- **Pendências:** ajustar a força jogando.
+
 ## 2026-12-20 — Guarani G-180 em voxel (Sprint 1, arte)
 - **Quem:** Claude (voxel-art)
 - **O que foi feito:** construí o modelo em voxel do **Guarani G-180**, seguindo a ficha `docs/arte/avioes/aviao-01.md`: voxel de **0,08 m**, **trem de pouso fixo** (3 rodas com "calças" laranja), asa baixa afilada com diedro e aleta laranja, hélice de **3 pás** que gira, para-brisa de peça única, duas janelas laterais por lado, **portas dos dois lados**, entrada de ar oval no queixo, deriva com aleta dorsal e a pintura de 8 cores em "onda" diagonal (matrícula fantasia GA-001 nas asas). O modelo é **gerado por código** (não é desenhado à mão).
@@ -448,3 +545,44 @@ Cada entrada segue o modelo abaixo.
   - Guarani e asa alta não têm limite de força G.
   - Ninguém testou ainda: asa arrancando por excesso de G.
   - `docs/01-requisitos.md` e `docs/04-mvp-plano.md` estão desatualizados.
+
+## 2026-12-22 — Nome do monomotor de asa alta: Alvorada A-160
+- **Quem:** Claude
+- **O que foi feito:** o nome exibido no menu e nos padrões internos passou de "Monomotor de asa alta" para **Alvorada A-160**. Atualizados: `AircraftCatalog.cs`, `PlaneParts.cs`, `VoxelPlaneInfo.cs`, `docs/fisica-voo.md`, `docs/arte/cabines.md` e `docs/arte/guia-voxel.md`.
+- **Mantido:** o histórico deste diário e os comentários "asa alta" (descrição, não nome). Nenhuma classe C# foi renomeada.
+- **Pendente:** checagem de marca (agente `referencias-avioes`) e a ficha original em `docs/arte/avioes/`.
+- **Como testar:** Play, abrir o menu de aviões (M): o nome do segundo cartão deve ser Alvorada A-160.
+
+## 2026-12-22 — Checagem do nome Alvorada A-160
+- **Quem:** `referencias-avioes`
+- **Resultado:** risco médio. Existiu o projeto brasileiro Avibras A-90 Alvorada (treinador dos anos 1960). O nome exato "Alvorada A-160" não foi achado. INPI e registro da ANAC não foram consultados.
+- **Ficha:** rascunho em `docs/arte/avioes/alvorada-a-160-rascunho.md`.
+
+## 2026-12-22 — Nome Alvorada A-160 confirmado
+- **Quem:** dono
+- **Decisão:** manter o nome, mesmo com risco médio. Antes de vender o jogo, consultar INPI e ANAC.
+
+## 2026-12-22 — Hélice do Alvorada A-160 passa a girar
+- **Quem:** Claude
+- **Problema:** as pás do Alvorada faziam parte do bloco do motor, então ficavam paradas o voo inteiro. A física do avião estava certa (conferida contra a ficha).
+- **O que foi feito:** as pás viraram uma peça própria que gira (`PlaneModelFactory.cs`), com a mesma colisão de antes. A regra de rotação ficou em um só lugar (`Core/PropellerModel.cs`): potência com motor ligado, vento depois da pane, parada se estiver lento.
+- **Mudou também no Guarani e no Carcará (só visual):** a hélice já começa girando no primeiro quadro, e o molinete usa a velocidade do ar em vez da velocidade em relação ao chão.
+- **Testes:** 156/156 automáticos (3 novos) e checagem em jogo, numa cópia, nos três aviões.
+- **Como testar:** escolher o Alvorada, olhar por fora e pela cabine (C): disco com o motor ligado; depois da pane (10 s), pás girando devagar.
+- **Pendente:** a hélice do Carcará gira com o vento depois da pane, mas a ficha diz que ela fica embandeirada (quase parada).
+
+## 2026-12-22 — Progressão de 5 fases
+- **Quem:** Claude
+- **O que foi feito:** o jogo agora abre numa tela de fases. Cada fase é um arquivo (`Assets/Resources/Fases/Fase01` a `05`) carregado na mesma cena; dá para ajustar os valores no Inspector. Fases 1 a 3 com o Alvorada, 4 com o Guarani, 5 com o Carcará. A física dos aviões não mudou.
+- **Progresso:** pousar com a nota da meta libera a próxima. O jogo guarda a fase liberada e o melhor desfecho (Pouso Seguro ou Brusco) e nota de cada uma; há botão de resetar.
+- **Telas:** "Próxima fase" (N, Enter ou X) no resultado; R repete a fase; M/Share abre as fases; "Voo livre" mantém a escolha de avião e os enfeites.
+- **Cenário por fase:** pista de 700 m nas fases 3 e 4 e uma faixa de terra ao lado (pousar nela tira 1.000 pontos).
+- **Testes:** 172/172 automáticos (16 novos). Numa cópia do projeto, as 5 fases abriram e terminaram sem erro do jogo (o avião foi colocado sobre o chão, não voado). Recarregar a fase levou de 0,2 a 0,3 s no editor.
+- **Como testar:** Play; fase 1: plane depois da pane (10 s) e pouse; confira "Próxima fase", R, M e "Resetar progresso".
+- **Falta:** voar as 5 fases para ajustar metas, altitudes e distâncias.
+
+## 2026-12-28 — README com as novidades
+- **Quem:** Claude
+- **O que foi feito:** 7 GIFs e 5 imagens novas em `docs/midia/v2/`, tirados das gravações de 22/12 e 28/12, e README reescrito (novidades desde a v1, testes e agentes de IA).
+- **Como testar:** abrir o `README.md` e conferir se todas as imagens aparecem.
+- **Falta:** commit e envio para o GitHub (feitos pelo dono).

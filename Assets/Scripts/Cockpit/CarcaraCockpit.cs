@@ -66,6 +66,7 @@ namespace Aviao.Cockpit
 
             var ins = root.AddComponent<CockpitInstruments>();
             ins.Yoke = stick.transform;
+            ins.YokeRollDeg = 20f; // manche central fino: pode inclinar mais
             ins.ThrottleKnob = thr.transform;
             ins.Initialize();
             return root;

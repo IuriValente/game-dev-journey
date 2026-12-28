@@ -10,6 +10,7 @@ Shader "Aviao/CeuFimDeTarde"
         _DirSol ("Direcao do sol", Vector) = (0.5, 0.3, -0.8, 0)
         _CorNuvem ("Cor das nuvens", Color) = (1.0, 0.88, 0.76, 1)
         _Cobertura ("Quantidade de nuvens", Range(0,1)) = 0.45
+        _Bloco ("Blocos por nuvem (menos = blocos maiores)", Float) = 14
     }
     SubShader
     {
@@ -24,7 +25,7 @@ Shader "Aviao/CeuFimDeTarde"
             #include "UnityCG.cginc"
 
             float4 _Zenite, _Horizonte, _Solo, _CorSol, _DirSol, _CorNuvem;
-            float _Cobertura;
+            float _Cobertura, _Bloco;
 
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
 
@@ -65,7 +66,7 @@ Shader "Aviao/CeuFimDeTarde"
                 if (d.y > 0.01)
                 {
                     float2 uv = d.xz / (d.y + 0.12) * 2.2;
-                    float2 bloco = floor(uv * 14.0) / 14.0;
+                    float2 bloco = floor(uv * _Bloco) / _Bloco;
                     float n = fbm(bloco * 1.3 + 7.0);
                     float nuvem = smoothstep(1.0 - _Cobertura, 1.0 - _Cobertura + 0.12, n);
                     float3 corNuvem = lerp(_CorNuvem.rgb, _Zenite.rgb * 1.1, smoothstep(0.62, 0.85, n) * 0.45);

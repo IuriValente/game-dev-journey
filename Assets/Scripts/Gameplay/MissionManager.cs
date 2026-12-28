@@ -8,6 +8,7 @@ using Aviao.Flow;
 using Aviao.Save;
 using Aviao.Flight;
 using Aviao.Input;
+using Aviao.Phases;
 using Aviao.Scoring;
 
 namespace Aviao.Gameplay
@@ -56,7 +57,26 @@ namespace Aviao.Gameplay
         public int SavedBestScore { get; private set; }
         public float ElapsedTime { get; private set; }
         public string FailReason { get; private set; } = "";
+        /// <summary>Desfecho do voo (vale depois que a fase termina).</summary>
+        public LandingOutcome Outcome { get; private set; } = LandingOutcome.Failed;
+        /// <summary>Verdadeiro se existe uma proxima fase ja liberada depois deste pouso.</summary>
+        public bool CanAdvance { get { return _save != null && FaseDirector.Current != null && State == MissionState.Landed
+            && ProgressRules.CanAdvance(_save.Data, FaseDirector.Index, FaseDirector.All.Length, Outcome); } }
         public float LastTouchdownSinkRate { get; private set; }
+        /// <summary>Pista desta fase (comeco, fim e meia largura), para a tela.</summary>
+        public float RunwayStartZM { get { return _runway == null ? RunwayStartZ : _runway.startZ; } }
+        public float RunwayEndZM { get { return _runway == null ? RunwayEndZ : _runway.endZ; } }
+        /// <summary>O ponto esta sobre o campo alternativo da fase? Devolve tambem quanto dele resta.</summary>
+        public bool OnAlternate(Vector3 position, out float remainingM)
+        {
+            remainingM = 0f;
+            if (mission == null || mission.alternate == null || !mission.alternate.Contains(position.x, position.z)) return false;
+            remainingM = mission.alternate.endZ - position.z;
+            return true;
+        }
+
+        public float RunwayHalfWidthM { get { return _runway == null ? RunwayHalfWidth : _runway.halfWidth; } }
+
         /// <summary>Metros de pista restantes a frente do aviao (fim da pista - z, minimo 0).</summary>
         public float RunwayRemainingM { get { return aircraft == null || _runway == null ? 0f : _runway.RemainingFrom(aircraft.transform.position.z); } }
 
@@ -70,6 +90,8 @@ namespace Aviao.Gameplay
             if (aircraft != null) _input = aircraft.GetComponent<FlightInput>();
             if (aircraft != null) _body = aircraft.GetComponent<Rigidbody>();
 
+            FaseConfig fase = FaseDirector.Current;
+            if (fase != null) { _ownedMission = fase.ToMission(); mission = _ownedMission; FaseDirector.ApplyScene(fase); }
             if (mission == null) { _ownedMission = MissionDefinition.CreateDefault(); mission = _ownedMission; }
             mission.Sanitize(); // garante pista/tolerancias/falha validas (padroes nao mudam)
             _runway = mission.runway;
@@ -112,6 +134,7 @@ namespace Aviao.Gameplay
             {
                 // Nunca comeca abaixo da velocidade de trimagem do aviao escolhido (o Carcara estolaria a 140 km/h).
                 float startKmh = Mathf.Max(mission.startSpeedKmh, AeroMath.MsToKmh(aircraft.Specs.TrimSpeedMs));
+                if (FaseDirector.Current != null) FaseDirector.ApplyWind(aircraft.WindSettings); // antes de somar o vento a velocidade
                 aircraft.SetInitialState(mission.startPosition, mission.StartRotation, startKmh, mission.startThrottle);
             }
         }
@@ -151,7 +174,7 @@ namespace Aviao.Gameplay
                     Score.ApplyPenalty(PenaltyType.HarshManeuver);
             }
 
-            if (grounded)
+            if (grounded && !mission.alternate.Contains(pos.x, pos.z))
             {
                 if (!_sidePenalized && Mathf.Abs(pos.x) > _runway.halfWidth)
                 {
@@ -217,7 +240,7 @@ namespace Aviao.Gameplay
             bool onRunway = _runway.Contains(pos.x, pos.z);
             if (onRunway && _runway.endZ - pos.z < _runway.littleRunwayThreshold)
                 Score.ApplyPenalty(PenaltyType.LittleRunwayLeft);
-            if (!onRunway) Score.ApplyPenalty(PenaltyType.OffRunway);
+            if (!onRunway) Score.ApplyPenalty(mission.alternate.Contains(pos.x, pos.z) ? PenaltyType.AlternateArea : PenaltyType.OffRunway);
             if (damage != null) Score.ApplyPenalty(PenaltyType.Damage, damage.DamagePercent);
             State = MissionState.Landed;
             EndMission();
@@ -256,9 +279,19 @@ namespace Aviao.Gameplay
         {
             Flow.Finish();
             NewRecord = false;
+            Outcome = OutcomeRules.Classify(State == MissionState.Landed, damage != null ? damage.DamagePercent : 0f, Score.History);
             if (_save == null || State != MissionState.Landed) return;
-            NewRecord = _save.RecordResult(mission.missionId, Score.Score, Score.Stars);
-            if (NewRecord && !string.IsNullOrEmpty(_save.LastSaveError))
+            _save.Load(); // o progresso pode ter sido apagado no menu durante este voo
+            FaseConfig fase = FaseDirector.Current;
+            if (fase == null) NewRecord = _save.RecordResult(mission.missionId, Score.Score, Score.Stars);
+            else
+            {
+                NewRecord = Score.Score > SavedBestScore;
+                if (ProgressRules.Register(_save.Data, fase.id, FaseDirector.Index, FaseDirector.All.Length,
+                                           Outcome, Score.Score, Score.Stars, fase.passScore))
+                    _save.Save();
+            }
+            if (!string.IsNullOrEmpty(_save.LastSaveError))
                 Debug.LogWarning("[Aviao] Nao foi possivel gravar o recorde no disco (" + _save.LastSaveError + ").");
         }
     }

@@ -1,4 +1,4 @@
-# Física de voo — Guarani G-180, monomotor de asa alta e Carcará X-9
+# Física de voo — Guarani G-180, Alvorada A-160 (asa alta) e Carcará X-9
 
 > Escrito pelo agente `fisica-voo`. Guarani: ficha `docs/arte/avioes/aviao-01.md` (seção 6). Asa alta e Carcará: **seção 6** abaixo (dados do fabricante do avião de referência).
 > **Cada avião tem a sua física** desde 2026-12-20: as fichas ficam em `Assets/Scripts/Core/Data/AircraftCatalog.cs` e o menu de aviões aplica a escolhida.
@@ -33,7 +33,7 @@ A cena não usa arquivo de dados (`definition` vazio): o `PlaneSelector` monta o
 - **Trem fixo (novo):** Guarani e asa alta têm trem fixo, como os reais: o botão do trem não faz nada e o HUD mostra "Trem: FIXO". Só o Carcará recolhe o trem.
 
 ### Comandos (`Core/HandlingModel.cs`)
-- **Profundor pede ângulo de ataque, não giro.** Manche solto = 7,1° (o avião "fica sozinho" no melhor planeio, 36,5 m/s). Manche todo para trás = 22° (21° asa alta, 24° Carcará), **bem acima do estol**: puxar tudo e segurar estola o avião, mesmo em curva. Todo para frente = −6°.
+- **Profundor pede ângulo de ataque, não giro.** Manche solto = 7,1° (o avião "fica sozinho" no melhor planeio, 36,5 m/s). Manche todo para trás = 22° (21° asa alta, 24° Carcará), **bem acima do estol**: devagar, puxar tudo e segurar estola o avião. Rápido (acima de 1,3 × a velocidade de estol), a **proteção de estol** para o manche 1,5° antes (seção 7). Todo para frente = −6°.
   O nariz funciona como uma mola com amortecedor: a mola cresce com V² e o amortecedor com V. Em baixa velocidade o comando fica **mole e lento**; em alta, firme.
 - **Aileron pede taxa de rolagem proporcional à velocidade:** 28°/s a 100 kt (51,4 m/s), 14°/s perto do estol. Chega na taxa em ~0,3 s a 100 kt e mais devagar em baixa velocidade.
 - **O avião não nivela as asas sozinho.** Só o **diedro** levanta a asa baixa quando o avião derrapa. A ajuda artificial (`autoLevel`) existe, mas vale **0** (o protótipo usava 0,6).
@@ -105,7 +105,7 @@ Simplificado de propósito:
 - No chão, arfagem e roda do nariz iguais ao protótipo.
 
 Falta para ficar fiel (fora do escopo desta tarefa):
-1. **Flaps** (CLmax 1,75/1,9/2,0 e arrasto +0,008/0,025/0,055 na ficha); os campos já existem em `AircraftSpecs`.
+1. ~~Flaps~~ **feito** (2026-12-22): seção 8.
 2. ~~Efeito solo~~ **feito** (2026-12-20): McCormick, só no arrasto induzido (o aumento de CL perto do chão ficou de fora).
 3. ~~Freios e rolagem no chão~~ **feito** (2026-12-20): atrito × peso nas rodas, calibrado pela corrida de pouso do manual.
 4. **Parafuso** (estol com leme cruzado virar giro contínuo) e recuperação com leme oposto.
@@ -122,9 +122,9 @@ Falta para ficar fiel (fora do escopo desta tarefa):
 
 **Legenda:** **FAB** = publicado pelo fabricante (site oficial ou manual/POH); **ENSAIO** = ensaio em voo publicado por revista técnica; **SEC.** = fonte secundária (enciclopédia, base de dados); **CALC** = conta feita a partir dos anteriores; **EST.** = estimativa de engenharia. **Confiança:** alta (FAB/POH), média (ENSAIO, SEC.), baixa (EST.).
 
-O jogo **não tem flaps** (botões poucos e simples). Por isso o estol, a aproximação e o toque usam a configuração **limpa**: chega-se mais rápido do que no avião real com flaps. Isso deixa o pouso **mais difícil**, nunca mais fácil.
+Os números desta seção são da configuração **limpa** (flap recolhido). Os flaps estão na seção 8.
 
-### 6.1 Monomotor de asa alta — referência: Cessna 172S Skyhawk (Textron Aviation)
+### 6.1 Alvorada A-160 (asa alta) — referência: Cessna 172S Skyhawk (Textron Aviation)
 
 O avião do jogo tem desenho próprio; o 172S é a referência da classe (asa alta, 4 lugares, trem fixo, 180 hp). Peso do jogo **1.050 kg** (EST.: vazio 762 + 2 pessoas 160 + ~128 kg de gasolina).
 
@@ -206,7 +206,26 @@ Pedido do dono: o estol estava fácil demais de recuperar. Agora a asa cai, o av
 - **Leme no parafuso** (`spinRudderPower`): a favor do giro aprofunda; contra o giro é o que tira o avião.
 - **Arrasto depois do estol** passou de CD = sen²α para **1,8·sen²α** (asa atravessada no vento tem CD ~1,8). Isso deixa a descida do parafuso perto dos 40 a 60 m/s típicos (antes passava de 90 m/s). Não muda nada abaixo de 12° de ângulo de ataque.
 - **Longe do estol nada muda:** todos os termos novos valem zero abaixo de (ângulo de estol − 8°) ou sem giro perto da taxa de parafuso (testado).
-- **Manche todo atrás** agora pede 21° / 22° / 24° (antes 17° a 19°): mesmo em curva, puxar tudo estola o avião.
+- **Manche todo atrás** agora pede 21° / 22° / 24° (antes 17° a 19°): devagar, puxar tudo estola o avião. Rápido, vale a proteção abaixo.
+
+### Proteção de estol em alta velocidade (AJUDA ao jogador, 2026-12-22)
+Pedido do dono: o avião estolava e entrava em parafuso mesmo rápido (Carcará entre 230 e 290 km/h, com estol a 173).
+
+- **Real × jogo:** no avião real a asa estola por **ângulo**, não por velocidade: puxar forte rápido também estola ("estol acelerado"). A ajuda tira isso de propósito. `stallLimiterStrength = 0` devolve o comportamento real.
+- **Como age:** até 1,1 × Vs não age. Entre 1,1 e 1,3 × Vs entra aos poucos. Acima de 1,3 × Vs o manche todo atrás pede no máximo o ângulo de estol − 1,5° (Guarani 13,5°, Alvorada e Carcará 14,5°). Até esse ponto o manche responde igual; só o fim do curso deixa de pedir mais.
+
+| | Guarani | Alvorada | Carcará |
+|---|---|---|---|
+| Velocidade de estol (Vs) | 91 km/h | 94 km/h | 173 km/h |
+| Ajuda inteira acima de 1,3 × Vs | ~118 km/h | ~122 km/h | ~225 km/h |
+
+- **Parafuso falso corrigido:** rápido, girar de aileron e puxar já contava como parafuso 8° antes do estol, e isso levava o nariz para o estol. Agora, rápido, só conta colado no estol (`SpinFraction`).
+- **Já em parafuso:** com a asa estolada e girando, a ajuda sai. Os números do parafuso não mudaram e soltar tudo continua não bastando no Guarani e no Carcará. A partir do mesmo parafuso, o procedimento perde 412 / 453 / 505 m (antes 411 / 453 / 491; Guarani / Alvorada / Carcará).
+- **O que muda na prática:** o estol começa mais devagar. No Carcará, a entrada de teste chega ao procedimento com 0,9 × Vs em vez de 1,1 e a recuperação gasta ~775 m (antes ~490), porque falta velocidade. O Alvorada, com manche e leme segurados, sai sozinho do giro e vira espiral. O Guarani sai do giro rápido (~1,5 × Vs) e puxar tudo cedo já não o estola de novo; o Carcará, que sai devagar, ainda estola.
+- **Lado negativo:** manche todo à frente pede −6°, longe do estol: nada mudou. **Cauda arrancada:** o profundor fraco não chega ao limite: nada mudou.
+- **Carga (G) no Carcará:** puxando tudo a 3 × Vs (~520 km/h), o pico caiu de 8,9 para 6,9 g. A ~570 km/h ainda passa do limite de 7 g (8,3 g; antes 10,8). Como o avião não estola mais, ele fica mais tempo no limite: 4,5% de dano em 10 s (antes 2,4%). A ajuda **não** limita G.
+
+Ajuste em `AircraftSpecs.cs`, "Protecao de estol em alta velocidade": `stallLimiterStrength`, `stallLimiterMarginDeg`, `stallLimiterOffSpeedRatio`, `stallLimiterFullSpeedRatio` (iguais nos três aviões; 1,1 e 1,3 são EST. de jogo). Testes: `StallLimiterTests.cs`.
 
 ### Como recuperar (o que o jogador faz)
 1. **Motor em marcha lenta** (potência piora o parafuso).
@@ -227,7 +246,7 @@ Pedido do dono: o estol estava fácil demais de recuperar. Agora a asa cai, o av
 | Ângulo do parafuso | 35° | 45° | 50° |
 | Força do leme no parafuso | 2,0 | 1,8 | 1,0 |
 
-Medido pelos testes (3.000 m, motor em marcha lenta, manche atrás até estolar e depois leme todo por 5 s; passo de 0,02 s):
+Medido pelos testes **antes da proteção de estol** (3.000 m, motor em marcha lenta, manche atrás até estolar e depois leme todo por 5 s; passo de 0,02 s):
 
 | Ação depois da entrada | Asa alta | Guarani | Carcará |
 |---|---|---|---|
@@ -239,10 +258,82 @@ Medido pelos testes (3.000 m, motor em marcha lenta, manche atrás até estolar 
 
 **Simplificações:** sem efeito giroscópico/inércia real nem parafuso invertido ou chato; o lado da queda sem derrapagem é sempre o esquerdo; a asa alta, com o manche e o leme segurados, faz uma espiral fechada de ~130°/s com ângulo de ataque perto do estol (não um parafuso "de livro").
 
+## 8. Flaps (2026-12-22)
+
+O flap é a parte de trás da asa que desce. A asa sustenta mais, o avião voa mais devagar sem estolar e desce mais íngreme, porque o arrasto cresce. Código: `Core/FlapSystem.cs` e `Core/Data/FlapStage.cs`; números por avião em `AircraftCatalog.cs`; testes em `FlapTests.cs`.
+
+### Como funciona
+- O flap muda quatro números do avião: CL máximo, ângulo de estol, ângulo de manche solto e arrasto. O resto do voo (proteção de estol, parafuso, efeito solo, freio nas rodas) usa as mesmas contas com esses números.
+- **Recolhido, o voo é idêntico ao de antes**: o código usa a própria ficha limpa. Conferido com um voo gravado antes da mudança.
+- **Sustentação:** a curva sobe inteira e o estol chega 0,5° a 2° mais cedo em ângulo, mas em velocidade menor.
+- **Ao baixar, o avião "pula"** (sobe) e depois desacelera. No Archer real também: a dica é empurrar um pouco o manche.
+- **No chão:** com flap a asa ainda alivia as rodas e o freio pega menos no começo. Mesmo assim o pouso fica mais curto.
+
+### Acima da velocidade máxima do flap (Vfe)
+O vento **empurra o flap de volta**: o ângulo cai com (Vfe/V)², porque a força nele cresce com ângulo × V². Desacelerou, ele volta ao estágio pedido. **Real × jogo:** no avião real passar da Vfe pode entortar o flap; aqui não há dano (escolha de jogo). O flap também não vira um freio forte em alta velocidade.
+
+### A personalidade de cada avião
+
+| | Guarani | Alvorada | Carcará |
+|---|---|---|---|
+| Acionamento | alavanca manual | motor elétrico | motor elétrico |
+| Estágios | 10° / 25° / 40° | 10° / 20° / 30° | só um: 35° |
+| Tempo até o fim | 1,5 s | 7 s | 5 s |
+| Vfe (km/h) | 189 em todos | 204 / 157 / 157 | 278 |
+| CL máximo (limpo → estágios) | 1,60 → 1,75 / 1,90 / 2,00 | 1,54 → 1,73 / 1,80 / 1,88 | 1,43 → 1,79 |
+| Arrasto extra (CD0) | 0,008 / 0,025 / 0,055 | 0,012 / 0,035 / 0,065 | 0,055 |
+| Estol antecipado (graus) | 0,5 / 1,2 / 2,0 | 0,5 / 1,2 / 2,0 | 2,0 |
+| Manche solto (graus) | −0,3 / −0,9 / −1,7 | −1,6 / −2,6 / −3,4 | −2,1 |
+| No jogo | rápido, "pula" na hora | lento, mas o que desce mais íngreme | tudo ou nada: pula muito |
+
+### Origem
+- **Guarani (Piper Archer):** ângulos, alavanca manual, 102 KIAS e estol de 45 KIAS = **MAN**; CL e arrasto = ficha 6.2 (CALC / EST.).
+- **Alvorada (Cessna 172S):** ângulos, 110 / 85 KIAS e estóis a 1.157 kg (53 limpo, 50 com 10°, 48 KCAS com 30°) = **POH**; 20° = interpolado; arrasto = EST.
+- **Carcará (Super Tucano):** flap elétrico de duas posições e estol de pouso a 84 kt = **ENSAIO**. **Não achei** ângulo, Vfe nem arrasto publicados: 35°, 150 kt e 0,055 são EST.
+- Tempo de movimento, antecipação do estol e manche solto = EST. nos três.
+
+### Medido nos testes (peso do jogo, motor parado, trem baixado, manche solto)
+
+| Avião | Flap | Estol (km/h) | Manche solto (km/h) | Planeio | Descida (m/s) | Corrida, freio do manual | Corrida, freio do jogo | Desde 15 m de altura |
+|---|---|---|---|---|---|---|---|---|
+| Guarani | 0° | 90,6 | 131 | 9,6:1 | 3,8 | 311 m | 211 m | 458 m |
+| | 10° | 86,6 | 119 | 9,0:1 | 3,6 | 294 m | 201 m | 431 m |
+| | 25° | 83,2 | 109 | 7,9:1 | 3,8 | 269 m | 188 m | 389 m |
+| | 40° | 81,0 | 104 | 6,6:1 | 4,4 | 244 m | 174 m | 344 m |
+| Alvorada | 0° | 93,6 | 120 | 9,2:1 | 3,6 | 185 m | 118 m | 324 m |
+| | 10° | 88,3 | 115 | 8,2:1 | 3,8 | 172 m | 111 m | 298 m |
+| | 20° | 86,5 | 112 | 7,0:1 | 4,4 | 165 m | 108 m | 271 m |
+| | 30° | 84,7 | 108 | 5,9:1 | 5,0 | 156 m | 104 m | 246 m |
+| Carcará | 0° | 173,0 | 267 | 9,6:1 | 7,7 | 414 m | 256 m | 561 m |
+| | 35° | 154,6 | 211 | 6,3:1 | 9,2 | 360 m | 230 m | 456 m |
+
+"Desde 15 m" não conta o arredondamento antes do toque; serve para comparar, não como distância exata.
+
+### Manual × jogo
+
+| Item | Referência | Jogo | Tolerância |
+|---|---|---|---|
+| Estol Alvorada, 1.157 kg, 10° / 30° | 25,7 / 24,7 m/s (POH) | 25,7 / 24,7 m/s | ±5% |
+| Estol Guarani, 1.157 kg, 40° | 23,1 m/s (MAN) | 24,2 m/s | ±10% |
+| Estol Carcará, 4.065 kg | 43,2 m/s (ENSAIO) | 43,3 m/s | ±5% |
+| Guarani, 40° a 33 m/s | 6,2:1 (ficha) | 6,2:1 | ±10% |
+| Alvorada, pouso sem flap ÷ com flap | 1,35 (POH) | ~1,3 | ±20% |
+| Carcará, final com flap | 100 a 110 kt (ENSAIO) | 114 kt de manche solto | 95 a 115,5 kt |
+| Corrida Guarani / Alvorada, 1.157 kg, já com flap todo | 280 / 175 m | ~267 / ~174 m | conta à parte, sem teste |
+
+### Fases
+Nenhuma fase exige flap. Simulando em linha reta, de manche solto e com vento de frente, as cinco continuam alcançando a pista sem flap, e em todas existe um pouso com flap. Baixado cedo demais, o flap faz **não chegar** à pista: na fase 3 (a mais apertada) só dá para baixar tudo a uns 55 m de altura. Na fase 5 (Carcará) só o flap não basta em linha reta: precisa também do freio aéreo ou de curvas para gastar altura.
+
+### Cuidados
+- **Carcará:** baixar o flap a ~260 km/h e soltar o manche faz subir ~70 m e a velocidade cair a ~170 km/h, perto do estol (155). Empurre o manche ao baixar, ou desacelere antes.
+- **Parafuso com flap** (proibido no 172S real): recolha o flap e faça o procedimento da seção 7. O Carcará com o flap baixado **não sai** do parafuso; recolhendo, perde ~830 m.
+- **Simplificações:** os dois lados descem sempre juntos; o flap funciona sem motor (bateria); sem falha elétrica; sem limite de G menor com flap (o 172S real cai de 3,8 para 3,0 g).
+
 ## Fontes
 - Ficha do avião: `docs/arte/avioes/aviao-01.md` (fontes reais citadas lá: AOPA, Plane & Pilot, RotatePilot, POH do Archer).
 - Modelo Dryden (MIL-F-8785C, baixa altitude): [MathWorks — Dryden Wind Turbulence Model](https://www.mathworks.com/help/aeroblks/drydenwindturbulencemodelcontinuous.html) e [Wikipedia — Dryden Wind Turbulence Model](https://en.wikipedia.org/wiki/Dryden_Wind_Turbulence_Model). A fórmula do espectro de rolagem foi reconstruída a partir do texto da MathWorks (parte do texto veio truncado).
 - Freios aéreos de monomotor: [AOPA — How it works: speed brakes](https://www.aopa.org/news-and-media/all-news/2016/october/flight-training-magazine/how-it-works-speed-brakes) e [AOPA — Lowdown on Go Down](https://www.aopa.org/news-and-media/all-news/2005/august/pilot/lowdown-on-go-down) (dado do fabricante: "dobra a razão de descida").
 - Asa alta (Cessna 172S): [Textron Aviation — Cessna Skyhawk, especificações](https://cessna.txtav.com/en/piston/cessna-skyhawk); [POH 172S (cópia em befa.org)](https://www.befa.org/wp-content/uploads/2019/12/POH-Cessna-172S.pdf); [FlyAway Simulation — velocidade de planeio do 172](https://flyawaysimulation.com/ask/answers/cessna-172-best-glide-speed/).
 - Carcará (Super Tucano): [Wikipedia — EMB 314 (dados da Jane's 2010–2011)](https://en.wikipedia.org/wiki/Embraer_EMB_314_Super_Tucano); [Flight International — ensaio em voo (2002)](https://flightglobal.com/flight-test-embraer-emb-314-super-tucano-amazon-warrior/42032.article); [SNC — A-29](https://sncorp.com/capabilities/a-29-super-tucano) (estol 83 KCAS, +7/−3,5 g, 320 KIAS); [Aerocorner](https://aerocorner.com/aircraft/embraer-super-tucano/) (distâncias, baixa confiança). Folheto oficial (não lido por bloqueio): [Embraer A-29 brochure](https://www.embraer.com/media/bwqlipfq/a-29-super-tucano-brochure-english.pdf).
+- Flaps: [POH 172S NAV III (cópia da Civil Air Patrol)](https://sanfernando35.cap.gov/media/documents/c172gfc700poh_F8505EA32059C.pdf) (Vfe, tabela de estol, "35% a mais sem flap"); [Archer Systems Packet, Middle Georgia State University](https://ce.mga.edu/aviation/knight-flight/aircraft-information-procedures/docs/Archer_Systems_Packet.pdf) (posições, alavanca, 102 KIAS); [manual do simulador Just Flight Archer](https://downloads.justflight.com/support/manuals/XP/PA-28-181%20Archer%20TX%20LX/Archer%20TX-LX%20X-Plane%2012%20manual%20150dpi.pdf) (o "pulo" ao baixar o flap); ensaio da Flight International citado acima (Carcará).
 - Efeito solo: fórmula de McCormick (*Aerodynamics, Aeronautics and Flight Mechanics*), já citada na ficha do Guarani.

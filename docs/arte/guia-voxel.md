@@ -6,7 +6,7 @@ O tamanho do voxel e a altura das rodas agora são **valores por avião** (cada 
 
 | Avião | Voxel | Rodas (y, relativo à origem) | Raiz para pousar numa pista com topo em y = 0,1 | Fábrica |
 |---|---|---|---|---|
-| Monomotor do protótipo (asa alta) | **0,12 m** | -1,20 m (`PlaneParts.GroundOffset`) | 1,30 m | `PlaneModelFactory` (antiga, mantida) |
+| Alvorada A-160 (asa alta, protótipo) | **0,12 m** | -1,20 m (`PlaneParts.GroundOffset`) | 1,30 m | `PlaneModelFactory` (antiga, mantida) |
 | **Guarani G-180** (asa baixa, 4 lugares) | **0,08 m** | **-1,12 m** (14 voxels abaixo da origem) | **1,22 m** | `GuaraniModelFactory` |
 
 Regra: para o avião ficar no chão em y = h, ponha a raiz em `h - GroundOffsetM`. Nunca use o número 1,2 fixo; leia `VoxelPlaneInfo.GroundOffsetM`.

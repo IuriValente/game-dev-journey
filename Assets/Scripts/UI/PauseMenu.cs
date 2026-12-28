@@ -14,7 +14,7 @@ namespace Aviao.UI
         public enum Page { Closed, Pause, Options, Controls }
 
         const string PrefSeen = "aviao.viuControles", PrefVolume = "aviao.opc.volume",
-            PrefWind = "aviao.opc.vento", PrefTurbulence = "aviao.opc.turbulencia";
+            PrefWind = FaseDirector.PrefWind, PrefTurbulence = FaseDirector.PrefTurbulence;
 
         static readonly string[] PauseItems = { "Continuar", "Controles", "Opções", "Reiniciar voo", "Menu principal", "Sair do jogo" };
 
@@ -27,10 +27,11 @@ namespace Aviao.UI
             { "Potência do motor: menos / mais", "Ctrl / Shift", "Analógico direito: baixo / cima" },
             { "Freio das rodas (segurar)", "B", "Quadrado" },
             { "Freio aéreo (abre / fecha)", "F", "L1" },
+            { "Flaps: baixar / recolher", "X / Z", "Direcional: baixo / cima" },
             { "Trem de pouso", "G", "Triângulo" },
             { "Câmera: fora / cabine", "C", "R3" },
             { "Pausa", "Esc ou P", "Options" },
-            { "Escolher avião e enfeites", "M", "Share" },
+            { "Fases, aviões e enfeites", "M", "Share" },
             { "Reiniciar o voo", "R", "Options na tela de resultado" },
         };
 
@@ -60,11 +61,7 @@ namespace Aviao.UI
         void Apply()
         {
             AudioListener.volume = _volume / 10f;
-            if (_aircraft == null || _aircraft.WindSettings == null) return;
-            _aircraft.WindSettings.enabled = _windLevel > 0;
-            // m/s a 6 m do chao (no alto venta mais): moderado = brisa de ~13 km/h, forte = ~25 km/h
-            _aircraft.WindSettings.speedAt6mMs = _windLevel == 2 ? 7f : 3.5f;
-            _aircraft.WindSettings.turbulenceScale = _turbulence; // 0 = ar liso, 1 = normal, 2 = forte
+            if (_aircraft != null) FaseDirector.ApplyWind(_aircraft.WindSettings); // le o que Save() gravou
         }
 
         void Save()
@@ -78,7 +75,7 @@ namespace Aviao.UI
         void Go(Page page)
         {
             // ao fechar: o jogo so fica parado se o menu principal estiver aberto por baixo
-            bool stopped = page != Page.Closed || (_selector != null && _selector.IsOpen);
+            bool stopped = page != Page.Closed || (_selector != null && _selector.AnyMenuOpen);
             Time.timeScale = stopped ? 0f : 1f;
             Current = page;
             _cursor = 0;
@@ -118,8 +115,9 @@ namespace Aviao.UI
 
             if (!IsOpen)
             {
-                if (_selector != null && _selector.IsOpen) return;
-                if (start && MissionEnded) _mission.Restart();
+                if (_selector != null && _selector.AnyMenuOpen) return;
+                if (NextPhasePressed(kb, pad)) FaseDirector.Play(FaseDirector.Index + 1);
+                else if (start && MissionEnded) _mission.Restart();
                 else if (pauseKey) Go(Page.Pause);
                 return;
             }
@@ -165,6 +163,18 @@ namespace Aviao.UI
             }
         }
 
+        float _endedAt = -1f;
+
+        /// <summary>N / Enter / X na tela de resultado (com uma pausa para nao pular sem querer).</summary>
+        bool NextPhasePressed(Keyboard kb, Gamepad pad)
+        {
+            if (!MissionEnded || !_mission.CanAdvance) { _endedAt = -1f; return false; }
+            if (_endedAt < 0f) _endedAt = Time.unscaledTime;
+            if (Time.unscaledTime - _endedAt < 0.8f) return false;
+            return (kb != null && (kb.nKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame))
+                   || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+        }
+
         void Activate(int item)
         {
             switch (item)
@@ -190,8 +200,8 @@ namespace Aviao.UI
             else if (item == 1) _windLevel = (_windLevel + side + 3) % 3;
             else if (item == 2) _turbulence = (_turbulence + side + 3) % 3;
             else return;
-            Apply();
             Save();
+            Apply();
         }
 
         // ---------------------------------------------------------------- desenho

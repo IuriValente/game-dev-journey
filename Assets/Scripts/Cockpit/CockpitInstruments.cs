@@ -16,6 +16,8 @@ namespace Aviao.Cockpit
     {
         public Transform Yoke;
         public Transform Yoke2; // manche do copiloto (opcional)
+        /// <summary>Quanto o manche gira na rolagem (graus). Volante largo gira pouco para as pontas nao sairem da tela nem taparem relogios.</summary>
+        public float YokeRollDeg = 8f;
         public Transform ThrottleKnob;
         public Transform GearKnob;
 
@@ -480,7 +482,7 @@ namespace Aviao.Cockpit
             {
                 // puxar (pitch +1) = manche vem em direcao ao piloto (-Z); roll +1 (asa direita desce) = gira no sentido horario
                 Yoke.localPosition = _yokeBase + new Vector3(0f, 0f, -0.03f * _yokePitch);
-                Yoke.localRotation = Quaternion.Euler(0f, 0f, -20f * _yokeRoll);
+                Yoke.localRotation = Quaternion.Euler(0f, 0f, -YokeRollDeg * _yokeRoll);
             }
             if (Yoke2 != null && Yoke != null)
             {

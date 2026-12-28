@@ -68,7 +68,7 @@ namespace Aviao.Data
         public float maxRollRate = 28f;
         [Tooltip("Rapidez com que a rolagem chega na taxa pedida (1/s), na velocidade de referencia. 3,3 = ~0,3 s. Menor = mais 'pesado'.")]
         public float rollResponse = 3.3f;
-        [Tooltip("Angulo de ataque pedido com o manche TODO para tras (graus). Bem acima do estol: puxar tudo estola o aviao, inclusive em curva fechada.")]
+        [Tooltip("Angulo de ataque pedido com o manche TODO para tras (graus). Bem acima do estol: em baixa velocidade, puxar tudo estola o aviao. Em alta velocidade vale o limite de 'Protecao de estol'.")]
         public float stickMaxAlphaDeg = 22f;
         [Tooltip("Angulo de ataque pedido com o manche TODO para frente (graus).")]
         public float stickMinAlphaDeg = -6f;
@@ -102,6 +102,16 @@ namespace Aviao.Data
         public float stallWarningMarginDeg = 3f;
         [Tooltip("Quanto do amortecimento de rolagem some com a asa estolada (0 a 1). A asa que desce estola mais e 'puxa' o giro.")]
         public float stallRollDampingLoss = 0.8f;
+
+        [Header("Protecao de estol em alta velocidade (AJUDA ao jogador)")]
+        [Tooltip("1 = ligada: rapido, o manche todo atras para um pouco antes do estol. 0 = desligada (como no aviao real: puxar tudo estola em qualquer velocidade).")]
+        [Range(0f, 1f)] public float stallLimiterStrength = 1f;
+        [Tooltip("Quantos graus antes do angulo de estol o manche para. Menor que stallWarningMarginDeg = a buzina ainda toca.")]
+        public float stallLimiterMarginDeg = 1.5f;
+        [Tooltip("Ate esta velocidade (x velocidade de estol) nao ha protecao: puxar tudo estola.")]
+        public float stallLimiterOffSpeedRatio = 1.1f;
+        [Tooltip("A partir desta velocidade (x velocidade de estol) a protecao vale inteira. Entre as duas, transicao suave.")]
+        public float stallLimiterFullSpeedRatio = 1.3f;
 
         [Header("Parafuso (spin)")]
         [Tooltip("Taxa de giro do parafuso desenvolvido (graus/s). 150 = uma volta a cada 2,4 s.")]
@@ -144,6 +154,8 @@ namespace Aviao.Data
                  "(peso - sustentacao): logo apos o toque a asa ainda sustenta e o freio 'pega' pouco. " +
                  "Guarani: 0,07, calibrado para a corrida de pouso do manual (280 m).")]
         public float brakeFrictionCoefficient = 0.07f;
+        [Tooltip("Reforco de JOGO no freio de roda. 1 = igual ao manual; 1,7 = freia 70% mais forte que o aviao real.")]
+        public float brakeGameBoost = 1.7f;
         [Tooltip("Trem recolhivel? Falso = trem fixo (o botao do trem nao faz nada, como no aviao real).")]
         public bool retractableGear = false;
 
@@ -154,8 +166,8 @@ namespace Aviao.Data
         public float bestGlideSpeedKmh = 140f;
 
         // ------------------------------------------------------------------
-        // CAMPOS DE DADOS REAIS (SI). Flaps, corda e Oswald ainda sao so informativos
-        // (o jogo nao tem botao de flap); o efeito solo e o molinete ja sao usados no voo.
+        // CAMPOS DE DADOS REAIS (SI). Corda e Oswald sao so informativos;
+        // flaps, efeito solo e molinete sao usados no voo.
         // ------------------------------------------------------------------
         [Header("Asa - dados reais")]
         [Tooltip("Corda media da asa (m). 0 = nao informado.")]
@@ -165,11 +177,13 @@ namespace Aviao.Data
         [Tooltip("Fator de eficiencia de Oswald (0 a 1). 0 = nao informado; o voo atual usa 'inducedDragFactor'.")]
         public float oswaldEfficiency = 0f;
 
-        [Header("Flaps - dados reais (preparado, ainda nao usado no voo)")]
-        [Tooltip("CL maximo por posicao de flap (0 = recolhido). Vazio = sem flaps; o voo atual usa 'maxLiftCoefficient'.")]
-        public float[] flapMaxLiftCoefficients = new float[0];
-        [Tooltip("Incremento de arrasto parasita por posicao de flap. Mesmo tamanho da lista acima (ou vazio).")]
-        public float[] flapDragIncrements = new float[0];
+        [Header("Flaps")]
+        [Tooltip("Estagios de flap, do menor para o maior, sem contar 'recolhido'. Vazio = aviao sem flaps. Contas em FlapSystem.cs.")]
+        public FlapStage[] flaps = new FlapStage[0];
+        [Tooltip("Tempo (s) para o flap ir de recolhido ao ultimo estagio.")]
+        public float flapTravelSeconds = 5f;
+        /// <summary>Sustentacao (CL) que o flap soma com angulo de ataque zero. Calculado por FlapModel; 0 na ficha limpa.</summary>
+        [NonSerialized] public float flapLiftOffset;
 
         [Header("Helice em molinete - ajuste fino")]
         [Tooltip("Arrasto extra da helice em molinete com motor parado, como multiplicador de 'windmillDragIncrement'. 1 = neutro.")]
@@ -180,7 +194,7 @@ namespace Aviao.Data
         public float vs1Kmh = 0f;   // estol limpo
         public float vxKmh = 0f;    // melhor angulo de subida
         public float vyKmh = 0f;    // melhor razao de subida
-        public float vfeKmh = 0f;   // maxima com flaps estendidos
+        public float vfeKmh = 0f;   // maxima com flaps estendidos (1o estagio)
         public float vnoKmh = 0f;   // maxima em ar turbulento (estrutural normal)
         public float vneKmh = 0f;   // nunca exceder
         public float vrefKmh = 0f;  // velocidade de referencia no pouso
@@ -224,6 +238,10 @@ namespace Aviao.Data
             stallWingDropBias = Mathf.Clamp(float.IsNaN(stallWingDropBias) ? 0f : stallWingDropBias, -1f, 1f);
             stallWarningMarginDeg = Mathf.Clamp(float.IsNaN(stallWarningMarginDeg) ? 0f : stallWarningMarginDeg, 0f, 10f);
             stallRollDampingLoss = Mathf.Clamp01(float.IsNaN(stallRollDampingLoss) ? 0f : stallRollDampingLoss);
+            stallLimiterStrength = Mathf.Clamp01(float.IsNaN(stallLimiterStrength) ? 0f : stallLimiterStrength);
+            stallLimiterMarginDeg = Mathf.Clamp(float.IsNaN(stallLimiterMarginDeg) ? 0f : stallLimiterMarginDeg, 0f, 10f);
+            stallLimiterOffSpeedRatio = AtLeast(stallLimiterOffSpeedRatio, 0f);
+            stallLimiterFullSpeedRatio = AtLeast(stallLimiterFullSpeedRatio, stallLimiterOffSpeedRatio + 0.01f);
             spinRateDegS = AtLeast(spinRateDegS, 10f);
             spinAutorotation = AtLeast(spinAutorotation, 0f);
             spinElevatorBlanking = Mathf.Clamp01(float.IsNaN(spinElevatorBlanking) ? 0f : spinElevatorBlanking);
@@ -234,9 +252,9 @@ namespace Aviao.Data
             propEfficiencyLow = Mathf.Clamp01(float.IsNaN(propEfficiencyLow) ? 0f : propEfficiencyLow);
             propEfficiencyHigh = Mathf.Clamp01(float.IsNaN(propEfficiencyHigh) ? 0f : propEfficiencyHigh);
             if (stickMaxAlphaDeg < stickMinAlphaDeg) stickMaxAlphaDeg = stickMinAlphaDeg;
-            if (flapMaxLiftCoefficients == null) flapMaxLiftCoefficients = new float[0];
-            if (flapDragIncrements == null) flapDragIncrements = new float[0];
+            SanitizeFlaps();
             rollingFrictionCoefficient = Mathf.Clamp(float.IsNaN(rollingFrictionCoefficient) ? 0f : rollingFrictionCoefficient, 0f, 1f);
+            brakeGameBoost = Mathf.Clamp(float.IsNaN(brakeGameBoost) ? 1f : brakeGameBoost, 0f, 3f);
             brakeFrictionCoefficient = Mathf.Clamp(float.IsNaN(brakeFrictionCoefficient) ? 0f : brakeFrictionCoefficient, 0f, 1f);
             groundEffectStrength = Mathf.Clamp01(float.IsNaN(groundEffectStrength) ? 0f : groundEffectStrength);
             groundEffectHeightSpans = AtLeast(groundEffectHeightSpans, 0.1f);
@@ -244,6 +262,28 @@ namespace Aviao.Data
             maxEnginePowerW = AtLeast(maxEnginePowerW, 0f);
             maxStaticThrustN = AtLeast(maxStaticThrustN, 0f);
         }
+
+        void SanitizeFlaps()
+        {
+            if (flaps == null) flaps = new FlapStage[0];
+            flapTravelSeconds = AtLeast(flapTravelSeconds, 0.05f);
+            float lastAngle = 0f;
+            for (int i = 0; i < flaps.Length; i++)
+            {
+                FlapStage f = flaps[i];
+                f.angleDeg = AtLeast(f.angleDeg, lastAngle + 0.1f); // sempre crescente
+                f.maxLiftCoefficient = AtLeast(f.maxLiftCoefficient, maxLiftCoefficient);
+                f.dragIncrement = AtLeast(f.dragIncrement, 0f);
+                f.stallAngleDropDeg = AtLeast(f.stallAngleDropDeg, 0f);
+                if (float.IsNaN(f.trimShiftDeg)) f.trimShiftDeg = 0f;
+                f.maxSpeedKmh = AtLeast(f.maxSpeedKmh, 0f);
+                flaps[i] = f;
+                lastAngle = f.angleDeg;
+            }
+        }
+
+        /// <summary>Copia desta ficha (a lista de estagios de flap e compartilhada).</summary>
+        public AircraftSpecs Clone() { return (AircraftSpecs)MemberwiseClone(); }
 
         static float AtLeast(float v, float min)
         {
