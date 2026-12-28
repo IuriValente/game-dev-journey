@@ -41,6 +41,30 @@ namespace Aviao.Voxels
 
         public bool Has(int x, int y, int z) => _index.ContainsKey(new Vector3Int(x, y, z));
 
+        /// <summary>Le o voxel de uma posicao (false se estiver vazia).</summary>
+        public bool TryGet(int x, int y, int z, out Voxel voxel)
+        {
+            if (_index.TryGetValue(new Vector3Int(x, y, z), out int i)) { voxel = Voxels[i]; return true; }
+            voxel = default(Voxel);
+            return false;
+        }
+
+        /// <summary>Apaga o voxel de uma posicao (usado para abrir janelas e entradas de ar). A ordem da lista pode mudar.</summary>
+        public bool Remove(int x, int y, int z)
+        {
+            var p = new Vector3Int(x, y, z);
+            if (!_index.TryGetValue(p, out int i)) return false;
+            int last = Voxels.Count - 1;
+            if (i != last)
+            {
+                Voxels[i] = Voxels[last];
+                _index[Voxels[i].Position] = i;
+            }
+            Voxels.RemoveAt(last);
+            _index.Remove(p);
+            return true;
+        }
+
         /// <summary>Voxels de uma parte.</summary>
         public List<Voxel> GetPart(string partName)
         {

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4c92f1e669360342893719640274eb4, type: 3}
+  m_Name: Fase05
+  m_EditorClassIdentifier: Aviao.Core::Aviao.Data.FaseConfig
+  order: 5
+  id: fase-5
+  displayName: Alta velocidade
+  description: "Turbo\xE9lice r\xE1pido e pesado. Controle a velocidade at\xE9 o toque."
+  aircraftModel: 2
+  startAltitude: 350
+  startZ: -3100
+  startSpeedKmh: 280
+  startThrottle: 0.4
+  failureSeconds: 8
+  runwayCenterZ: 0
+  runwayLength: 1200
+  runwayHalfWidth: 15
+  hasAlternate: 0
+  alternateCenterX: 50
+  alternateCenterZ: 0
+  alternateLength: 900
+  alternateHalfWidth: 15
+  windMs: 3.5
+  passScore: 7000

@@ -41,3 +41,12 @@ dist/
 *.unitypackage
 crashlytics-build.properties
 *.slnx
+
+# Complementos Unity 6 e ferramentas
+[Bb]uild/
+[Bb]uilds/
+sysinfo.txt
+*.pdb
+*.mdb
+__pycache__/
+tools/**/bin/

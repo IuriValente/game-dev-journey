@@ -1,58 +1,99 @@
-# Meu Primeiro Jogo — do zero à produção
+# Pouso de Emergência — jogo 3D em voxel, feito na Unity 6
 
-> 🚧 **Em desenvolvimento.** Jogo 3D de pousos de emergência em voxel art, feito na **Unity 6**. Acompanhe pelo [diário de desenvolvimento](docs/diario.md).
+> 🚧 **Em desenvolvimento** (MVP, Sprint 1). O motor falha, você plana e decide onde pousar.
+> Acompanhe pelo [diário de desenvolvimento](docs/diario.md).
 
-Projeto pessoal de **Iuri Valente**, estudante de Ciência da Computação (UNAMA, Belém-PA), para criar um jogo do início ao fim, **documentando cada etapa** e aplicando **testes de produção** desde o primeiro protótipo. É meu primeiro jogo, e o foco é mostrar o processo completo: requisitos, escolha da engine, desenvolvimento e QA.
+Projeto pessoal de **Iuri Valente**, estudante de Ciência da Computação (UNAMA, Belém-PA): um jogo do zero à produção, feito com **agentes de IA** e com **testes automatizados** desde o começo.
 
-*Personal project: building my first game from scratch with an AI-assisted team of agents (requirements, front-end, back-end and QA), documenting every step and running production tests from the first prototype. Written in Portuguese.*
+*Emergency-landing flight game built in Unity 6 with a team of AI agents that I direct, with automated EditMode tests for flight physics, scoring and game rules.*
 
-## Como o projeto é organizado
+![Antes (v1) e agora](docs/midia/v2/antes-depois.png)
 
-Trabalho com uma equipe de agentes de IA ([Claude Code](https://claude.com/claude-code)), cada um com um papel definido em `.claude/agents/`:
+## O que há no jogo
 
-| Agente | Papel |
+### 5 fases com meta de pontos
+
+Cada fase pede uma nota mínima para liberar a próxima.
+
+![Tela de escolha de fase](docs/midia/v2/menu-fases.png)
+
+| Estol, parafuso e queda | Estol visto da cabine |
 |---|---|
-| `requisitos` | Transforma a ideia em requisitos funcionais, não funcionais e de sistema (hardware mínimo/recomendado), com critérios de aceite |
-| `frontend` | Tudo que o jogador vê, ouve e controla: telas, HUD, menus, animações, áudio e controles |
-| `backend` | Regras do jogo, salvamento e, se houver, servidor online com segurança |
-| `qa-testes` | Testes automatizados, testes da build de produção, desempenho (FPS, memória, carregamento) e bug reports |
-| `voxel-art` | **Arte:** modelos em voxel (aviões, prédios, cenário), guia de estilo e partes para a destruição |
-| `referencias-avioes` | **Arte:** pesquisa aviões reais e cria fichas de aviões originais, com nomes próprios e diferenças visuais, para evitar problemas de marca e copyright |
-| `iluminacao` | **Arte:** luz, céu, clima, pós-processamento, fogo e fumaça, e níveis de qualidade gráfica |
-| `interiores-cabine` | **Arte:** cabine em primeira pessoa, com painel, instrumentos legíveis, alertas e cabine danificada |
+| ![Parafuso e queda](docs/midia/v2/estol-parafuso-queda.gif) | ![Estol na cabine](docs/midia/v2/estol-cabine.gif) |
 
-Fluxo: **requisitos define → arte cria aviões e cenários originais → front/back constroem → QA valida → eu jogo e aprovo.**
+| Pouso com o Alvorada A-160 | Pouso com o Carcará X-9 |
+|---|---|
+| ![Pouso do Alvorada](docs/midia/v2/pouso-alvorada.gif) | ![Pouso do Carcará](docs/midia/v2/pouso-carcara.gif) |
 
-## Modelo de desenvolvimento
+| Alvorada em estol e parafuso | Pouso do Carcará pela cabine |
+|---|---|
+| ![Alvorada em parafuso](docs/midia/v2/estol-alvorada.gif) | ![Carcará pousando, vista da cabine](docs/midia/v2/pouso-carcara-cabine.gif) |
 
-**Ágil iterativo com MVP**: primeiro a menor versão jogável, depois ciclos de 1 semana (planejar → construir → testar → jogar → ajustar). Todo ciclo termina com algo jogável e testado.
+| Mergulho sem recuperação | |
+|---|---|
+| ![Queda do Carcará](docs/midia/v2/queda-carcara.gif) | |
 
-## Etapas
+| Cabine do Carcará | Resultado do pouso |
+|---|---|
+| ![Cabine do Carcará](docs/midia/v2/cabine-carcara.png) | ![Tela de pouso seguro](docs/midia/v2/tela-pouso-seguro.png) |
 
-| Fase | Objetivo | Status |
-|---|---|---|
-| 0 | Preparação do ambiente e da equipe de agentes | ✅ |
-| 1 | Ideia do jogo | ⏳ |
-| 2 | Requisitos | — |
-| 3 | Escolha da engine gráfica | — |
-| 4 | Protótipo jogável (MVP) | — |
-| 5+ | Ciclos semanais de desenvolvimento e testes | — |
-| Final | Build de produção, testes finais e publicação | — |
+### Novidades desde a v1
+
+- Três aviões originais, cada um com voo próprio: Alvorada A-160, Guarani G-180 e Carcará X-9
+- Estol com queda de asa e parafuso, com procedimento de recuperação
+- Vento, flaps e freio aéreo
+- 5 fases, progresso salvo e voo livre
+- Menus de pausa, controles e opções
+- Cabines com instrumentos e um cachorro de enfeite
+- Cenário novo: céu, plantações, montanhas, casas e árvores
+
+<details>
+<summary>Como era a v1</summary>
+
+| Pouso externo | Pouso na cabine |
+|---|---|
+| ![v1 externo](docs/midia/pouso-externo.gif) | ![v1 cabine](docs/midia/pouso-cabine.gif) |
+
+| Batida em prédio | Queda em parafuso |
+|---|---|
+| ![v1 batida](docs/midia/batida-predio.gif) | ![v1 queda](docs/midia/queda-parafuso.gif) |
+
+</details>
+
+## Qualidade e testes
+
+- **Testes automatizados** (Unity Test Framework, EditMode) para aerodinâmica, estol e parafuso, pontuação, fases, salvamento e regras de toque: 172 de 172 passando em 22/12/2026. Código em [Assets/Tests/EditMode](Assets/Tests/EditMode).
+- **Simulação de voo nos testes:** os aviões "voam" sem abrir o jogo, e o resultado é comparado com as [fichas de desempenho](docs/fisica-voo.md).
+- **Lógica separada da Unity:** pontuação, falhas e dano ficam em classes C# puras, fáceis de testar.
+- **Testes jogando:** problemas achados no controle (DualShock 4) viram correções registradas no [diário](docs/diario.md).
+
+## Como trabalho com os agentes de IA
+
+Uso o [Claude Code](https://claude.com/claude-code) com agentes em [`.claude/agents/`](.claude/agents), cada um com um papel:
+
+| Papel | Agentes |
+|---|---|
+| Definição | `requisitos`, `referencias-avioes` |
+| Arte e som | `voxel-art`, `interiores-cabine`, `iluminacao`, `audio` |
+| Código | `frontend`, `backend`, `fisica-voo`, `dev-junior` |
+| Qualidade | `tech-lead` (revisão), `qa-testes` (testes) |
+
+Fluxo: **requisitos → arte → física → código → revisão → testes → eu jogo e aprovo.** O modelo de IA de cada agente muda conforme a dificuldade da tarefa (Opus, Sonnet ou Haiku).
 
 ## Documentação
 
 | Documento | Conteúdo |
 |---|---|
-| [docs/diario.md](docs/diario.md) | Diário de desenvolvimento: o que foi feito, por quê e como testar |
-| [docs/00-ideia.md](docs/00-ideia.md) | A ideia do jogo |
-| [docs/01-requisitos.md](docs/01-requisitos.md) | Requisitos e requisitos de sistema |
-| [docs/02-engine.md](docs/02-engine.md) | Avaliação e escolha da engine |
-| [docs/03-roadmap.md](docs/03-roadmap.md) | Roadmap |
-| [docs/decisoes.md](docs/decisoes.md) | Registro de decisões |
+| [diario.md](docs/diario.md) | O que foi feito, por quê e como testar |
+| [00-ideia.md](docs/00-ideia.md) | A ideia do jogo |
+| [01-requisitos.md](docs/01-requisitos.md) | Requisitos e requisitos de sistema |
+| [02-engine.md](docs/02-engine.md) | Escolha da engine |
+| [03-roadmap.md](docs/03-roadmap.md) | Roadmap |
+| [decisoes.md](docs/decisoes.md) | Registro de decisões |
 
 ## Ambiente de teste
 
-Mesmo ambiente do meu [game-qa-portfolio](https://github.com/IuriValente/game-qa-portfolio): Dell G15, Windows 11, i5-13450HX, RTX 3050 6 GB, 16 GB RAM, 1920x1080.
+Dell G15, Windows 11, i5-13450HX, RTX 3050 6 GB, 16 GB RAM, 1920x1080, teclado e DualShock 4.
 
 ## Contato
 

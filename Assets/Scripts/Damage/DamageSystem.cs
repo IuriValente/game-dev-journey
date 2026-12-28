@@ -98,6 +98,14 @@ namespace Aviao.Damage
             }
         }
 
+        /// <summary>Dano estrutural por excesso de G (em pontos percentuais).</summary>
+        public void ApplyStress(float percent)
+        {
+            if (IsDestroyed || percent <= 0f) return;
+            _damage += percent;
+            if (_damage >= 100f) { _damage = 100f; DestroyAircraft(); }
+        }
+
         public void DetachPart(string partName)
         {
             if (_detached.Contains(partName)) return;
